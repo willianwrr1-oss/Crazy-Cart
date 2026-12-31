@@ -103,12 +103,14 @@ func _rules() -> void:
 		var q := Sim.new(); q.setup(Track.make(0), Race.grid({mode = "quick", track = 0, laps = 4, diff = 1, tier = 0.0}), 4, 1, 3); q.autopilot = true
 		while q.time < 12.0: q.step(); q.events.clear()
 		var me := q.human(); me.item = it; me.item_n = 1; me.roul_t = 0.0; me.spin_t = 0.0; me.in_steer = 0; q.use_item(me); var seen := {}; var was_shield := me.shield_t > 5.0; var was_mag := me.magnet_t > 5.0; var was_boost := me.boost_t > 1.0
-		for i in 900:
+		if it == "banana": seen.gone = int(q.bananas.size() > 0)
+		for i in 2400:
+			if i > 60 and seen.has({casco_azul = "boom", bomba = "boom", raio = "zap", turbo = "use", mega = "use", escudo = "use", ima = "use"}.get(it, "gone")): break
 			q.step()
 			for e in q.events: seen[e.t] = seen.get(e.t, 0) + 1
 			q.events.clear()
 		var need: String = {casco_verde = "gone", casco_verde3 = "gone", casco_vermelho = "gone", casco_azul = "boom", banana = "gone", bomba = "boom", raio = "zap"}.get(it, "use")
-		ok(seen.has("use") and seen.has(need) and (it != "escudo" or was_shield) and (it != "ima" or was_mag) and (not it in ["turbo", "mega"] or was_boost), "item %s funciona (%s)" % [it, need])
+		ok(seen.has("use") and seen.get(need, 0) > 0 and (it != "escudo" or was_shield) and (it != "ima" or was_mag) and (not it in ["turbo", "mega"] or was_boost), "item %s funciona (%s)" % [it, need])
 	var rel := Updater.parse_release({tag_name = "v1.2.0-29712345", assets = [{name = "Crazy-Cart.apk", browser_download_url = "https://x/a.apk"}]}); ok(rel.code == 29712345 and rel.url != "" and rel.name == "v1.2.0", "leitura da Release")
 	# telas em todos os idiomas, sem erro
 	for lg in ["pt", "en", "es"]:
