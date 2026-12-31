@@ -38,11 +38,20 @@ func _shots() -> void:
 	if want("pad"):
 		Pad._names[0] = ["Xbox Wireless Controller", "xx"]; _press(JOY_BUTTON_DPAD_DOWN, true); await frames(1); _press(JOY_BUTTON_DPAD_DOWN, false); m.scr._tab = "Controles"; m.scr.settings(); await shot("pad_card", 6); m.scr.pad_screen(); await frames(3); _axis(5, .7); await shot("pad", 4); _axis(5, 0); m.scr._pad_ask("drift", "Derrapar"); await shot("pad_ask", 4); m.scr.close_dialog()
 	if want("layout"): m.scr.layout_editor(); await shot("layout")
+	if want("melao"):
+		m.launch({mode = "quick", track = 7, laps = 4, diff = 1, tier = 2.0})
+		while m.race == null or not m.race.is_processing(): await frames(1)
+		var r: Race = m.race; r.demo = true; r.sim.autopilot = true
+		while r.sim.time < 14.0: r.sim.step(); r.sim.events.clear()
+		r.sim.shots.clear(); r.me.item = "melao_azul"; r.me.item_n = 1; r.cam_yaw = r.me.yaw; await frames(2)
+		var n := 0
+		for k in ["melao_verde", "melao_amarelo", "melao_azul"]: r.sim._fire(r.me, k, r.me.vel, 9.0); r.sim.shots[-1].pos += r.me.fwd() * 5.0 + r.me.side() * (n - 1) * 2.4; r.sim.shots[-1].life = 9.0; n += 1
+		r._entities(); r.view.update_view(r.sim, 1.0, .01, r.cam.global_position); r.set_process(false); await shot("melao", 2)
 	if want("race"):
 		for q in (OS.get_environment("TR") if OS.get_environment("TR") != "" else "0").split(","):
 			var i := int(q); m.scr._track = i; m.launch({mode = "quick", track = i, laps = 4, diff = 2, tier = 4.0}); await frames(1); await shot("load_%d" % i, 1)
 			while m.race == null or not m.race.is_processing(): await frames(1)
-			var r: Race = m.race; r.demo = true; r.sim.autopilot = true; r.me.item = "casco_vermelho"; r.me.item_n = 1; await shot("race_%d_a" % i, 2)
+			var r: Race = m.race; r.demo = true; r.sim.autopilot = true; r.me.item = "melao_amarelo"; r.me.item_n = 1; await shot("race_%d_a" % i, 2)
 			for t in (OS.get_environment("AT") if OS.get_environment("AT") != "" else "2,14,30").split(","):
 				while r.sim.time < float(t): r.sim.step()
 				r.sim.events.clear(); r.cam_yaw = r.me.yaw; await shot("race_%d_%s" % [i, t], 4); print("desenho: %d chamadas, %d mil triângulos" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
@@ -117,6 +126,7 @@ func _rules() -> void:
 	var same := true
 	for i in 10: if s.karts[i].pos.distance_to(z.karts[i].pos) > .01 or s.karts[i].place != z.karts[i].place or s.karts[i].coins != z.karts[i].coins: same = false
 	ok(same and absf(s.time - z.time) < .001, "corrida retomada segue idêntica por mais 20 s")
+	var old: Dictionary = l.sim.duplicate(true); old.karts[0].item = "casco_vermelho"; var zz := Sim.new(); zz.restore(Track.make(9), old); ok(zz.karts[0].item == "melao_amarelo", "corrida salva antes dos melões ainda abre")
 	Store.save_race({ver = 1, cfg = cfg, sim = s.save()}); f = FileAccess.open(Store.RACE[1 - Store._slot], FileAccess.READ_WRITE); f.seek(200); f.store_32(0xDEAD); f.close(); ok(absf(Store.load_race().sim.time - l.sim.time) < .01, "corrida danificada usa a gravação anterior"); Store.clear_race(); ok(Store.load_race().is_empty(), "corrida apagada ao terminar")
 	# pausa congela tudo
 	m.launch(cfg)
@@ -129,11 +139,11 @@ func _rules() -> void:
 		var me := q.human(); me.item = it; me.item_n = 1; me.roul_t = 0.0; me.spin_t = 0.0; me.in_steer = 0; q.use_item(me); var seen := {}; var was_shield := me.shield_t > 5.0; var was_mag := me.magnet_t > 5.0; var was_boost := me.boost_t > 1.0
 		if it == "banana": seen.gone = int(q.bananas.size() > 0)
 		for i in 2400:
-			if i > 60 and seen.has({casco_azul = "boom", bomba = "boom", raio = "zap", turbo = "use", mega = "use", escudo = "use", ima = "use"}.get(it, "gone")): break
+			if i > 60 and seen.has({melao_azul = "boom", bomba = "boom", raio = "zap", turbo = "use", mega = "use", escudo = "use", ima = "use"}.get(it, "gone")): break
 			q.step()
 			for e in q.events: seen[e.t] = seen.get(e.t, 0) + 1
 			q.events.clear()
-		var need: String = {casco_verde = "gone", casco_verde3 = "gone", casco_vermelho = "gone", casco_azul = "boom", banana = "gone", bomba = "boom", raio = "zap"}.get(it, "use")
+		var need: String = {melao_verde = "gone", melao_verde3 = "gone", melao_amarelo = "gone", melao_azul = "boom", banana = "gone", bomba = "boom", raio = "zap"}.get(it, "use")
 		ok(seen.has("use") and seen.get(need, 0) > 0 and (it != "escudo" or was_shield) and (it != "ima" or was_mag) and (not it in ["turbo", "mega"] or was_boost), "item %s funciona (%s)" % [it, need])
 	var rel := Updater.parse_release({tag_name = "v1.2.0-29712345", assets = [{name = "Crazy-Cart.apk", browser_download_url = "https://x/a.apk"}]}); ok(rel.code == 29712345 and rel.url != "" and rel.name == "v1.2.0", "leitura da Release")
 	await _pad()

@@ -191,10 +191,10 @@ Retomada e distribuição de potência|Pick-up and power delivery|Recuperación 
 Banana|Banana|Banana
 Bomba|Bomb|Bomba
 Campo|Countryside|Campo
-Casco azul|Blue shell|Caparazón azul
-Casco verde|Green shell|Caparazón verde
-Casco vermelho|Red shell|Caparazón rojo
-Cascos verdes ×3|Green shells ×3|Caparazones verdes ×3
+Melão azul|Blue melon|Melón azul
+Melão verde|Green melon|Melón verde
+Melão amarelo|Yellow melon|Melón amarillo
+Melões verdes ×3|Green melons ×3|Melones verdes ×3
 Chuva|Rain|Lluvia
 Cidade|City|Ciudad
 Circuito noturno|Night circuit|Circuito nocturno
@@ -404,7 +404,7 @@ Solte a derrapagem na saída da curva para usar o miniturbo onde ele rende mais.
 O pneu certo para o piso vale mais do que um nível de motor.|The right tyre is worth more than an engine level.|La llanta correcta vale más que un nivel de motor.
 Atalhos são de terra: guarde um turbo para eles.|Shortcuts are dirt roads: save a turbo for them.|Los atajos son de tierra: guarda un turbo para ellos.
 Dez moedas no bolso deixam o carro 3% mais rápido.|Ten coins in your pocket make the car 3% faster.|Diez monedas en el bolsillo hacen el auto 3% más rápido.
-Casco azul a caminho? Um escudo resolve.|Blue shell coming? A shield will do.|¿Viene un caparazón azul? Un escudo lo resuelve.
+Melão azul a caminho? Um escudo resolve.|Blue melon coming? A shield will do.|¿Viene un melón azul? Un escudo lo resuelve.
 Carro pesado empurra. Carro leve arranca.|Heavy cars shove. Light cars launch.|El auto pesado empuja. El ligero arranca.
 º|.|º
 Virar à esquerda|Steer left|Girar a la izquierda

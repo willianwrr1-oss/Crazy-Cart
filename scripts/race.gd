@@ -170,7 +170,7 @@ func _skid(dt: float) -> void:
 			for o in [0, 2]: for v in [s[i][o], s[i][o + 1], s[i + 1][o], s[i][o + 1], s[i + 1][o + 1], s[i + 1][o]]: im.surface_add_vertex(v)
 	im.surface_end()
 
-# ---------------------------------------------------------------- cascos, bananas e explosões
+# ---------------------------------------------------------------- melões, bananas e explosões
 func _entities() -> void:
 	var seen := {}
 	for s in sim.shots:
@@ -178,10 +178,11 @@ func _entities() -> void:
 		if n == null:
 			n = Node3D.new(); add_child(n); var m := Models.node(s.kind); m.name = "m"; n.add_child(m); shot_nodes[s.id] = n
 			if fx: var e := Fx.emitter({n = 18, life = .4, size = .5, c = Color(str(Data.ITEMS[s.kind].c)), v = .6, add = true, grow = .1}); n.add_child(e); e.emitting = true
-			n.scale = Vector3.ONE * (1.3 if s.kind == "casco_azul" else 1.0)
+			n.scale = Vector3.ONE * (1.3 if s.kind == "melao_azul" else 1.0)
 		n.position = s.pos; var m: Node3D = n.get_node("m")
 		if s.kind == "bomba": m.position.y = -.5; m.rotation = Vector3(-s.age * 7.0, atan2(-s.vel.x, -s.vel.z), 0); m.scale = Vector3.ONE * (1.0 + .12 * sin(s.age * 30.0) * clampf(s.age - 1.6, 0, 1))
-		else: m.rotation.y = s.age * 15.0; m.rotation.x = sin(s.age * 9.0) * .08
+		elif s.kind == "melao_azul": m.rotation = Vector3(.25, s.age * 9.0, 0); m.position.y = .15
+		else: m.position.y = .2; m.rotation = Vector3(-s.age * 13.0, atan2(-s.vel.x, -s.vel.z), 0)
 	for id in shot_nodes.keys(): if not seen.has(id): shot_nodes[id].queue_free(); shot_nodes.erase(id)
 	seen.clear()
 	for b in sim.bananas:
@@ -206,6 +207,7 @@ func _snd(n: String, k: Kart, vol := 1.0, p := 1.0) -> void:
 	var v := vol
 	if k and k != me: v *= clampf(1.0 - k.pos.distance_to(me.pos) / 55.0, 0, 1) * .8
 	if v > .03: Audio.play(n, v, p * randf_range(.96, 1.04))
+func _snd_at(n: String, p: Vector3) -> void: var v := clampf(1.0 - p.distance_to(me.pos) / 50.0, 0, 1); if v > .05: Audio.play(n, v * .8, .75)
 func _events() -> void:
 	for e in sim.events:
 		var k: Kart = e.k; var mine := k == me
@@ -229,10 +231,10 @@ func _events() -> void:
 			"pad": _snd("faixa", k); if mine: shake = .35; vib(25)
 			"smash": _snd("caixote", k); burst(track.obst[e.i].pos + Vector3.UP * .7, {n = 16, life = .7, size = .35, c = Color("#c08a4c"), c2 = Color("#8f6231"), v = 9.0, spread = 80.0, g = -20.0}); if mine: shake = .6; vib(40)
 			"use":
-				_snd({casco_verde = "tiro", casco_verde3 = "tiro", casco_vermelho = "busca", casco_azul = "azul", banana = "banana", bomba = "tiro", raio = "raio", turbo = "turbo", mega = "mega", escudo = "escudo", ima = "ima"}[e.item], k)
+				_snd({melao_verde = "tiro", melao_verde3 = "tiro", melao_amarelo = "busca", melao_azul = "azul", banana = "banana", bomba = "tiro", raio = "raio", turbo = "turbo", mega = "mega", escudo = "escudo", ima = "ima"}[e.item], k)
 				if e.item == "raio": hud.flash(Color(1, 1, .8, .75)); if not mine: Audio.play("raio", .8)
 				if mine and e.item in ["turbo", "mega"]: shake = .6; vib(40)
-				if e.item == "casco_azul" and not mine: Audio.play("azul", .5)
+				if e.item == "melao_azul" and not mine: Audio.play("azul", .5)
 			"hit":
 				_snd("acerto", k); _snd("rodar", k, .8); burst(k.pos + Vector3.UP, {n = 14, life = .6, size = .32, c = Color("#ffe14d"), v = 6.0, spread = 180.0, add = true}); if mine: shake = 1.0; vib(120); hud.flash(Color(1, .1, .2, .28)); 
 				if e.by == me and not mine: hud.toast(UI.L("Acertou %s!") % k.name, UI.GREEN)
@@ -240,7 +242,10 @@ func _events() -> void:
 			"zap": _snd("encolhe", k, .6); burst(k.pos + Vector3.UP, {n = 12, life = .3, size = .4, c = Color("#fff27a"), v = 5.0, spread = 180.0, add = true}); if mine: shake = .8; vib(80)
 			"boom": boom(e.p, e.r); var ds: float = e.p.distance_to(me.pos); Audio.play("explosao", clampf(1.0 - ds / 90.0, .05, 1)); shake = maxf(shake, clampf(1.4 - ds / 30.0, 0, 1.4))
 			"ping": if e.p.distance_to(me.pos) < 40.0: Audio.play("ricochete", .4)
-			"gone": burst(e.p, {n = 10, life = .35, size = .5, c = Color(1, 1, 1, .8), v = 4.0, spread = 180.0})
+			"gone":
+				# melão estourado: polpa e casca voando
+				if e.has("m"): _snd_at("banana", e.p); burst(e.p + Vector3.UP * .3, {n = 20, life = .7, size = .30, c = {melao_verde = Color("#ff4f5e"), melao_amarelo = Color("#fff0b8"), melao_azul = Color("#8fe3ff")}[e.m], c2 = {melao_verde = Color("#2f9a3f"), melao_amarelo = Color("#ffc21a"), melao_azul = Color("#1c49d8")}[e.m], v = 8.0, spread = 85.0, g = -18.0})
+				burst(e.p, {n = 10, life = .35, size = .5, c = Color(1, 1, 1, .8), v = 4.0, spread = 180.0})
 			"draft": hud.toast(UI.L("Vácuo!"), UI.CYAN)
 			"cut": hud.toast(UI.L("Atalho!"))
 			"pass": Audio.play("passa", .35)

@@ -15,7 +15,7 @@ var tick := 0
 var diff := 1
 var assist := true
 var events: Array = []
-var shots: Array = []     # cascos e bombas em movimento
+var shots: Array = []     # melões e bombas em movimento
 var bananas: Array = []
 var box_t := PackedFloat32Array()
 var coin_t := PackedFloat32Array()
@@ -56,6 +56,7 @@ func save() -> Dictionary:
 func restore(t: Track, d: Dictionary) -> void:
 	track = t; surf_i = Data.SURF.find(t.theme.surf); laps = d.laps; time = d.time; tick = d.tick; diff = d.diff; shots = d.shots.duplicate(true); bananas = d.bananas.duplicate(true)
 	box_t = d.box_t; coin_t = d.coin_t; obst_t = d.obst_t; finished = d.finished; over = d.over; rng.seed = d.rng[0]; rng.state = d.rng[1]; _uid = d.uid
+	for s in shots: s.kind = Data.item_id(s.kind)
 	karts.clear()
 	for q in d.karts: var k := Kart.new(); k.load_from(q); karts.append(k)
 	_index()
@@ -272,7 +273,7 @@ func hit(k: Kart, kind: String, by: Kart = null) -> bool:
 	if k.inv_t > 0.0 or k.spin_t > 0.0 or k.done: return false
 	if k.shield_t > 0.0: k.shield_t = 0.0; k.inv_t = 1.0; ev("block", k); return false
 	var r := 1.3 - float(k.st.recov) * .045
-	k.spin_t = {spin = .95, shell = 1.1, blast = 1.45}[kind] * r; k.spin_a = 0.0; k.inv_t = k.spin_t + 2.2
+	k.spin_t = {spin = .95, melon = 1.1, blast = 1.45}[kind] * r; k.spin_a = 0.0; k.inv_t = k.spin_t + 2.2
 	k.vel *= .42 if kind != "blast" else .22; k.boost_t = 0.0; k.taken += 1
 	if kind == "blast": k.vy = 8.5; k.air = true
 	var lost := mini(k.coins, 2); k.coins -= lost
@@ -287,7 +288,7 @@ func _things() -> void:
 	for k in karts:
 		if k.roul_t > 0.0:
 			k.roul_t -= DT
-			if k.roul_t <= 0.0: k.item = k.roul_i; k.item_n = 3 if k.item == "casco_verde3" else 1; k.use_t = rng.randf_range(1.2, 5.0); ev("item", k)
+			if k.roul_t <= 0.0: k.item = k.roul_i; k.item_n = 3 if k.item == "melao_verde3" else 1; k.use_t = rng.randf_range(1.2, 5.0); ev("item", k)
 		if k.done: continue
 		for i in box_t.size():
 			if box_t[i] > 0.0: continue
@@ -333,7 +334,7 @@ func _roll(k: Kart) -> String:
 	var b := 0 if k.place == 1 else (1 if k.place <= 3 else (2 if k.place <= 6 else 3)); var tot := 0.0; var w := {}
 	for n in Data.ODDS:
 		var v := float(Data.ODDS[n][b])
-		if n == "casco_azul" and (time < 25.0 or shots.any(func(s): return s.kind == "casco_azul")): v = 0.0
+		if n == "melao_azul" and (time < 25.0 or shots.any(func(s): return s.kind == "melao_azul")): v = 0.0
 		if n == "raio" and time < 25.0: v = 0.0
 		w[n] = v; tot += v
 	var r := rng.randf() * tot
@@ -346,9 +347,9 @@ func use_item(k: Kart) -> void:
 	if k.item_n <= 0: k.item = ""; k.item_n = 0
 	var f := k.fwd(); ev("use", k, {item = it})
 	match it:
-		"casco_verde", "casco_verde3": _fire(k, "casco_verde", f * (maxf(k.speed(), 18.0) + 30.0), 6.5)
-		"casco_vermelho": _fire(k, it, f * (maxf(k.speed(), 18.0) + 24.0), 9.0)
-		"casco_azul": _fire(k, it, f * 70.0, 30.0)
+		"melao_verde", "melao_verde3": _fire(k, "melao_verde", f * (maxf(k.speed(), 18.0) + 30.0), 6.5)
+		"melao_amarelo": _fire(k, it, f * (maxf(k.speed(), 18.0) + 24.0), 9.0)
+		"melao_azul": _fire(k, it, f * 70.0, 30.0)
 		"bomba": _fire(k, it, f * (maxf(k.speed(), 10.0) + 17.0), 3.2, 10.5)
 		"banana": bananas.append({pos = k.pos - f * 2.9, by = k.id, age = 0.0, id = _uid}); _uid += 1; if bananas.size() > 26: bananas.pop_front()
 		"raio":
@@ -364,14 +365,14 @@ func use_item(k: Kart) -> void:
 
 func _fire(k: Kart, kind: String, v: Vector3, life: float, vy := 0.0) -> void:
 	var tg := -1
-	if kind == "casco_vermelho":
+	if kind == "melao_amarelo":
 		for o in karts: if o.place == k.place - 1 and not o.done: tg = o.id
 	shots.append({kind = kind, pos = k.pos + k.fwd() * 2.5 + Vector3.UP * .5, vel = v, vy = vy, by = k.id, life = life, pid = k.pid, idx = k.idx, tg = tg, b = 0, id = _uid, age = 0.0}); _uid += 1
 
 func _shot(s: Dictionary) -> bool:
 	s.life -= DT; s.age += DT
 	var P := track.path(s.pid); s.idx = P.locate(s.pos, s.idx)
-	if s.kind == "casco_azul":
+	if s.kind == "melao_azul":
 		var ld: Kart = null
 		for k in karts: if not k.done and (ld == null or k.place < ld.place): ld = k
 		if ld == null or s.life <= 0.0: return true
@@ -392,7 +393,7 @@ func _shot(s: Dictionary) -> bool:
 		for k in karts: if (k.id != s.by or s.age > .8) and k.pos.distance_to(s.pos) < 2.1: _blast(s.pos, 7.5, karts[s.by]); return true
 		if s.life <= 0.0 or s.b >= 4: _blast(s.pos, 7.5, karts[s.by]); return true
 		return false
-	if s.kind == "casco_vermelho" and s.tg >= 0:
+	if s.kind == "melao_amarelo" and s.tg >= 0:
 		var t := karts[s.tg]; var d := t.pos - s.pos as Vector3; d.y = 0; var sp := (s.vel as Vector3).length()
 		sp = move_toward(sp, 66.0, 20.0 * DT)
 		var goal: Vector3 = t.pos if d.length() < 26.0 and (t.pid == s.pid) else P.at(s.idx + 6, clampf(P.line[P.wrapi_(s.idx + 6)], -P.half[s.idx] + 1, P.half[s.idx] - 1))
@@ -407,13 +408,13 @@ func _shot(s: Dictionary) -> bool:
 	if absf(l) > lm:
 		s.pos -= P.right[s.idx] * (l - signf(l) * lm); var n := P.right[s.idx] * signf(l); var vn := (s.vel as Vector3).dot(n)
 		if vn > 0.0: s.vel -= n * vn * 2.0; s.b += 1; ev("ping", null, {p = s.pos})
-	if s.b > 5 or s.life <= 0.0: ev("gone", null, {p = s.pos}); return true
+	if s.b > 5 or s.life <= 0.0: ev("gone", null, {p = s.pos, m = s.kind}); return true
 	for b in range(bananas.size() - 1, -1, -1):
-		if (bananas[b].pos as Vector3).distance_to(s.pos) < 1.4: ev("gone", null, {p = s.pos}); bananas.remove_at(b); return true
+		if (bananas[b].pos as Vector3).distance_to(s.pos) < 1.4: ev("gone", null, {p = s.pos, m = s.kind}); bananas.remove_at(b); return true
 	for k in karts:
 		if k.id == s.by and s.age < .6: continue
 		var d := k.pos - s.pos as Vector3; d.y *= .5
-		if d.length() < 1.75: hit(k, "shell", karts[s.by]); ev("gone", null, {p = s.pos}); return true
+		if d.length() < 1.75: hit(k, "melon", karts[s.by]); ev("gone", null, {p = s.pos, m = s.kind}); return true
 	return false
 func _blast(p: Vector3, r: float, by: Kart) -> void:
 	ev("boom", null, {p = p, r = r})
@@ -499,18 +500,18 @@ func _ai_item(k: Kart, atk: float, turn: float) -> void:
 		elif o.place == k.place + 1: behind = o
 	var gap := ahead.prog - k.prog if ahead else 999.0; var gb := k.prog - behind.prog if behind else 999.0
 	match k.item:
-		"casco_verde", "casco_verde3":
+		"melao_verde", "melao_verde3":
 			for o in karts:
 				if o == k or o.done: continue
 				var d := o.pos - k.pos; var a := d.dot(k.fwd())
 				if a > 4.0 and a < 32.0 and absf(d.dot(k.side())) < .9 + a * .03 and absf(turn) < .012: go = true
-		"casco_vermelho": go = gap < 75.0 and gap > 5.0
-		"casco_azul", "raio": go = k.place > 2
+		"melao_amarelo": go = gap < 75.0 and gap > 5.0
+		"melao_azul", "raio": go = k.place > 2
 		"bomba": go = gap > 9.0 and gap < 30.0
 		"banana": go = gb < 24.0 or k.use_t < -6.0
 		"turbo": go = absf(turn) < .010 or k.off
 		"mega": go = absf(turn) < .014 or k.off
-		"escudo": go = shots.any(func(s): return s.kind != "casco_verde" and (s.tg == k.id or (s.kind == "casco_azul" and k.place == 1))) or rng.randf() < .004
+		"escudo": go = shots.any(func(s): return s.kind != "melao_verde" and (s.tg == k.id or (s.kind == "melao_azul" and k.place == 1))) or rng.randf() < .004
 		"ima": go = true
 	if go and rng.randf() < .03 + atk * .10: use_item(k); k.use_t = rng.randf_range(.7, 1.6)
 	elif rng.randf() < .0009: use_item(k)

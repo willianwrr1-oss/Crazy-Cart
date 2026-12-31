@@ -151,7 +151,7 @@ func _draw() -> void:
 		if touch and mode() == 1 and held("stick"):
 			var sp: Vector2 = get_meta("sp"); draw_line(sp - Vector2(95, 0), sp + Vector2(95, 0), Color(1, 1, 1, .35), 10, true); draw_circle(Vector2(clampf(float(get_meta("cur")), sp.x - 95, sp.x + 95), sp.y), 40, Color(1, 1, 1, .55))
 		elif mode() == 1 and preview: _txt(UI.L("Arraste deste lado para virar"), Vector2(_safe.x + 40, size.y - 90), 24)
-		var z: Array = _zones.item; var p: Vector2 = z[0]; var r: float = z[1]; var it := k.item if k else "casco_verde"; var hot := it != ""
+		var z: Array = _zones.item; var p: Vector2 = z[0]; var r: float = z[1]; var it := k.item if k else "melao_verde"; var hot := it != ""
 		draw_circle(p + Vector2(0, 5), r, Color(0, 0, 0, .25)); draw_circle(p, r, Color(UI.INK, .72 if hot or (k and k.roul_t > 0) else .35)); draw_arc(p, r - 2, 0, TAU, 48, Color(UI.GOLD if hot else Color.WHITE, .95 if hot else .4), 5.0 + (sin(_t * 8.0) * 1.5 if hot else 0.0), true)
 		if k and k.roul_t > 0.0: it = Data.ITEMS.keys()[int(_t * 16.0) % Data.ITEMS.size()]
 		if it != "":
@@ -184,7 +184,7 @@ func _info() -> void:
 	draw_style_box(UI.box(Color(UI.INK, .5), 14), _map_r)
 	for q in _map.cuts: draw_polyline(q, Color(UI.GOLD, .8), 3, true)
 	draw_polyline(_map.main, Color(0, 0, 0, .5), 9, true); draw_polyline(_map.main, Color.WHITE, 5, true); draw_circle(_map.main[0], 5, UI.RED)
-	for s in sim.shots: if s.kind == "casco_azul": draw_circle(Vector2(s.pos.x, s.pos.z) * _map.k + _map.off, 5, Color("#3f8bff"))
+	for s in sim.shots: if s.kind == "melao_azul": draw_circle(Vector2(s.pos.x, s.pos.z) * _map.k + _map.off, 5, Color("#3f8bff"))
 	for o in sim.karts: if o != k: var p := Vector2(o.pos.x, o.pos.z) * _map.k + _map.off as Vector2; draw_circle(p, 6.5, UI.INK); draw_circle(p, 5, UI.tag(o.look))
 	var me := Vector2(k.pos.x, k.pos.z) * _map.k + _map.off as Vector2; draw_circle(me, 9.5, UI.INK); draw_circle(me, 7.5, UI.GOLD); draw_circle(me, 3, UI.RED)
 	# velocímetro
@@ -199,7 +199,7 @@ func _info() -> void:
 	# avisos
 	if k.wrong_t > 1.2 and fmod(_t, .7) < .45: _txt(UI.L("CONTRAMÃO"), Vector2(cx, size.y * .34), 66, UI.RED, UI.slant(), HORIZONTAL_ALIGNMENT_CENTER, 18)
 	for s in sim.shots:
-		if (s.kind == "casco_vermelho" and s.tg == k.id) or (s.kind == "casco_azul" and k.place == 1):
+		if (s.kind == "melao_amarelo" and s.tg == k.id) or (s.kind == "melao_azul" and k.place == 1):
 			var ds: float = (s.pos - k.pos).length()
 			if ds < 90.0 and fmod(_t, maxf(.14, ds / 160.0)) < .1: draw_texture_rect(_icons[s.kind], Rect2(cx - 38, by - 176, 76, 76), false); _txt("!", Vector2(cx + 52, by - 118), 56, UI.RED, UI.font_b)
 	var rem: float = sim.laps * sim.track.length - k.prog

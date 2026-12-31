@@ -59,10 +59,10 @@ const PRIZE := [2600, 1900, 1500, 1100, 900, 750, 600, 500, 400, 300]
 const COIN := 10
 
 const ITEMS := {
-	casco_verde = {name="Casco verde", t="mira", c="#3fdc6a"},
-	casco_verde3 = {name="Cascos verdes ×3", t="mira", c="#3fdc6a"},
-	casco_vermelho = {name="Casco vermelho", t="busca", c="#ff4a4a"},
-	casco_azul = {name="Casco azul", t="lider", c="#3f8bff"},
+	melao_verde = {name="Melão verde", t="mira", c="#3fdc6a"},
+	melao_verde3 = {name="Melões verdes ×3", t="mira", c="#3fdc6a"},
+	melao_amarelo = {name="Melão amarelo", t="busca", c="#ffcf2e"},
+	melao_azul = {name="Melão azul", t="lider", c="#3f8bff"},
 	banana = {name="Banana", t="solta", c="#ffd32a"},
 	bomba = {name="Bomba", t="mira", c="#7a86a8"},
 	raio = {name="Raio", t="todos", c="#ffd21f"},
@@ -73,7 +73,7 @@ const ITEMS := {
 }
 # chance por faixa de posição: 1º, 2º-3º, 4º-6º, 7º-10º
 const ODDS := {
-	casco_verde=[18, 18, 12, 5], casco_verde3=[4, 9, 11, 7], casco_vermelho=[0, 14, 18, 12], casco_azul=[0, 0, 2, 5], banana=[30, 16, 9, 3],
+	melao_verde=[18, 18, 12, 5], melao_verde3=[4, 9, 11, 7], melao_amarelo=[0, 14, 18, 12], melao_azul=[0, 0, 2, 5], banana=[30, 16, 9, 3],
 	bomba=[8, 11, 10, 7], raio=[0, 0, 2, 6], turbo=[4, 14, 20, 24], mega=[0, 2, 9, 22], escudo=[20, 10, 7, 6], ima=[14, 6, 4, 3],
 }
 
@@ -141,6 +141,8 @@ const GOALS := [
 	{id="g10", t="Desbloqueie 25 pistas", k="tracks", n=25, r=6000}, {id="g11", t="Vença 25 corridas", k="wins", n=25, r=12000}, {id="g12", t="Seja campeão de 10 copas", k="cups", n=10, r=40000},
 ]
 
+## Itens que mudaram de nome na 1.2.0: uma corrida salva antes ainda abre.
+static func item_id(n: String) -> String: return {"casco_verde": "melao_verde", "casco_verde3": "melao_verde3", "casco_vermelho": "melao_amarelo", "casco_azul": "melao_azul"}.get(n, n)
 static func car(id: String) -> Dictionary:
 	for c in CARS: if c.id == id: return c
 	return CARS[0]

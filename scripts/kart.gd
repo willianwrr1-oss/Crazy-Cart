@@ -81,5 +81,6 @@ func save() -> Dictionary:
 	return d
 func load_from(d: Dictionary) -> void:
 	for k in SAVE: if d.has(k): set(k, d[k])
+	item = Data.item_id(item); roul_i = Data.item_id(roul_i)
 	setup(); ppos = pos; pyaw = yaw
 func slope_y(t: Track) -> float: return t.path(pid).slope[t.path(pid).wrapi_(idx)]

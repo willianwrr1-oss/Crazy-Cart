@@ -1,7 +1,5 @@
-Crazy Cart 1.1.0
+Crazy Cart 1.2.0
 
-- Controle externo por USB ou Bluetooth: corrida e menus
-- Opcoes > Controles > Configurar botoes: 8 acoes, uma configuracao por modelo de controle
-- Folga do analogico, aceleracao automatica propria e vibracao do controle
-- Corrida pausa sozinha se o controle desconectar
-- Janela de boas-vindas (e os outros avisos) fica sempre a frente do menu; campo de texto sobe para o teclado nao cobrir
+- Itens de ataque agora sao meloes: verde, amarelo (persegue) e azul (vai atras do lider)
+- Desenho 3D, icone, cor, nome e textos novos nos tres idiomas; o melao rola na pista e estoura em pedacos
+- Corrida salva na versao anterior continua abrindo

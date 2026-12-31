@@ -188,12 +188,26 @@ E('arrow_sign', [*both(cyl(.09, 1.4, (1.3, 0, .7), n=7, col='#5f6b7a')), box((3.
 E('ramp', [plate([(-3.4, 0), (3.4, 0), (3.4, 1.25)], 1, .02, (0, 0, 0), (90, 0, 90), col='#ffb703').tr(sc=(5.6, 1, 1)), *[plate([(-.7, -.5), (0, .3), (.7, -.5), (.7, -.1), (0, .7), (-.7, -.1)], .03, 0, (x, y, .62 + y * .184 + .02), (10.4, 0, 0), col='#ff2d55', em=.4) for x in (-1.6, 0, 1.6) for y in (-2, -.3, 1.4)]], dist=1)
 
 # ---- itens (desenho próprio)
-def puck(name, c, c2, fins):
-    ps = [lathe([(.18, -.26), (.58, -.22), (.72, -.02), (.62, .18), (.34, .36), (.02, .42)], 8, ang=20, col=c).grad(c2), torus(.72, .10, (0, 0, -.03), n=28, m=8, col='#eef3f8'), *ring(4, lambda: box((.18, .22, .16), (.70, 0, -.03), bev=.04, col='#2b3140')), ball(.17, (0, 0, .42), u=14, v=8, col='#fff6c8', em=1), torus(.24, .04, (0, 0, .39), n=18, m=6, col='#2b3140')]
-    if fins: ps += ring(3, lambda: plate([(.3, .1), (1.05, .45), (.95, .05), (.6, -.12)], .07, .015, (0, 0, .02), (90, 0, 0), col=c2))
-    if fins == 2: ps += [torus(.98, .05, (0, 0, .12), n=30, m=6, col='#7ff3ff', em=1)]
-    E(name, ps, dist=.6, ground=False)
-puck('casco_verde', '#0f8a3c', '#3fdc6a', 0); puck('casco_vermelho', '#b3141f', '#ff4a4a', 1); puck('casco_azul', '#1531b8', '#3f8bff', 2)
+def melon(name, c, c2, stripe, long=1.0, extra=()):
+    """Melão com gomos: cores alternadas, talo e folha."""
+    ps = []; n = 12
+    for i in range(n):
+        p = ball(.60, u=48, v=22, col=c if i % 2 else c2, ang=70)
+        def sec(f):
+            m = f.calc_center_median()
+            return int((math.atan2(m.y, m.x) % 6.28318) / (6.28318 / n)) % n
+        bmesh.ops.delete(p.bm, geom=[f for f in p.bm.faces if sec(f) != i], context='FACES')
+        for v in p.bm.verts:
+            a = math.atan2(v.co.y, v.co.x); g = 1 + .045 * abs(math.sin(a * n / 2)) * (1 - abs(v.co.z) / .62)
+            w = .13 * math.sin(v.co.z * 13) if stripe else 0   # listras onduladas
+            x, y = v.co.x * g, v.co.y * g; v.co.x = x * math.cos(w) - y * math.sin(w); v.co.y = x * math.sin(w) + y * math.cos(w); v.co.z *= long
+        ps.append(p)
+    t = .58 * long
+    ps += [tube([(0, 0, t - .03), (.02, 0, t + .10), (.09, 0, t + .20)], [.075, .05, .06], m=8, col='#6f7d2c'), plate([(0, 0), (.16, -.15), (.40, -.10), (.50, .02), (.36, .13), (.15, .14)], .03, .008, (.03, 0, t + .07), (12, -14, 25), col='#3f9a3a')]
+    E(name, ps + list(extra), dist=.6, ground=False)
+melon('melao_verde', '#1f7a34', '#8fd457', True)
+melon('melao_amarelo', '#ffcf2e', '#f2a516', False, 1.22)
+melon('melao_azul', '#1c49d8', '#4fc3ff', True, 1.0, [torus(.86, .045, (0, 0, 0), (12, 0, 0), n=30, m=6, col='#bff4ff', em=1), *[ball(.07, (math.cos(a) * .86, math.sin(a) * .86, .18 * math.sin(a)), u=8, v=6, col='#ffffff', em=1) for a in (0, 2.1, 4.2)]])
 E('banana', [tube([(math.sin(a) * .62, 0, .72 - math.cos(a) * .62) for a in np.linspace(-1.05, 1.25, 12)], [.03, .09, .15, .18, .2, .205, .2, .19, .17, .13, .08, .035], m=7, ang=30, col='#ffd32a'), cyl(.05, .16, (.64, 0, .60), (0, -20, 0), n=6, col='#6b4a1c'), ball(.05, (-.56, 0, .39), u=6, v=5, col='#4a3414')], dist=.5)
 E('bomba', [ball(.55, (0, 0, .55), u=22, v=14, col='#232a3d').grad('#46506e'), cyl(.2, .16, (0, 0, 1.12), n=14, bev=.02, col='#aeb8c8'), tube([(0, 0, 1.18), (.05, 0, 1.36), (.18, 0, 1.46), (.32, 0, 1.44)], .035, m=6, col='#e9d8a6'), ico(.11, (.34, 0, 1.44), sub=1, col='#ff9a1f', em=1), plate([(math.cos(a) * (.26 if i % 2 else .13), math.sin(a) * (.26 if i % 2 else .13)) for i, a in enumerate(np.arange(10) * .6283)], .04, 0, (0, -.55, .55), (90, 0, 0), col='#ff3b4e', em=.4)], dist=.6)
 E('raio', [plate([(-.10, .75), (.38, .75), (.10, .18), (.40, .18), (-.30, -.80), (-.06, -.08), (-.38, -.08)], .24, .05, (0, 0, .8), (90, 0, 0), col='#ffd21f', em=.35).grad('#fff27a')], ao=.3, ground=False)
