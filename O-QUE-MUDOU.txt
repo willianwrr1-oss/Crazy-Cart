@@ -1,0 +1,6 @@
+Crazy Cart 1.0.0 - primeira versao
+
+- Projeto completo: codigo, modelos, sons, pistas e workflow do APK (.github)
+- 50 pistas, 10 campeonatos, 8 carros, 11 itens, garagem, salvamento e retomada
+- Dificuldade em 4 niveis; no torneio, rivais que evoluem ou ficam no nivel inicial
+- Atualizacao pelo app via Releases do GitHub
