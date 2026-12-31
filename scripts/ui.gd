@@ -40,6 +40,17 @@ static func ord(n: int) -> String:
 	if L("º") == "º": return "%dº" % n
 	return str(n) + (["th", "st", "nd", "rd"][n] if n < 4 else "th")
 
+## Deixa o item selecionável pelo controle; a moldura só aparece quando ele está em uso.
+static var _fs: StyleBoxFlat
+static func foc(c: Control) -> void:
+	if _fs == null: _fs = StyleBoxFlat.new(); _fs.draw_center = false; _fs.set_corner_radius_all(12); _fs.set_border_width_all(4); _fs.border_color = Color.TRANSPARENT; _fs.set_expand_margin_all(0)
+	c.focus_mode = Control.FOCUS_ALL
+	if c is Button: c.add_theme_stylebox_override("focus", _fs)
+	else: c.focus_entered.connect(func(): c.modulate = Color(1.5, 1.5, .7) if _look else Color.WHITE); c.focus_exited.connect(func(): c.modulate = Color.WHITE)
+static var _look := false
+static func focus_look(on: bool) -> void:
+	if _fs == null or on == _look and not on: return
+	_look = on; _fs.border_color = Color(1, 1, 1, .72 + .28 * sin(Time.get_ticks_msec() * .008)) if on else Color.TRANSPARENT
 static func box(c: Color, rad := 10, border := Color.TRANSPARENT, bw := 0, skew := 0.0, pad := 14) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(rad); s.skew = Vector2(skew, 0); s.corner_detail = 6; s.anti_aliasing_size = .7
 	if bw > 0: s.border_color = border; s.set_border_width_all(bw)
@@ -66,7 +77,7 @@ static func pic(n: String, size := 28, c := Color.WHITE) -> TextureRect:
 
 ## kind: main (vermelho), gold, dark, ghost
 static func button(t: String, fn: Callable, kind := "dark", ic := "", size := 24, h := 58) -> Button:
-	var b := Button.new(); b.text = t.to_upper() if kind != "ghost" else t; b.custom_minimum_size.y = h; b.focus_mode = Control.FOCUS_NONE
+	var b := Button.new(); b.text = t.to_upper() if kind != "ghost" else t; b.custom_minimum_size.y = h; foc(b)
 	b.add_theme_font_override("font", slant() if kind in ["main", "gold"] else font_h); b.add_theme_font_size_override("font_size", size)
 	var c: Color = {main = RED, gold = GOLD, dark = Color("#2a2275"), ghost = Color(1, 1, 1, .07)}[kind]; var tx := INK if kind == "gold" else Color.WHITE; var sk := .16 if kind in ["main", "gold"] else 0.0
 	for st in [["normal", c], ["hover", c.lightened(.06)], ["pressed", c.darkened(.22)], ["disabled", Color("#2b2858")]]:
@@ -79,12 +90,13 @@ static func button(t: String, fn: Callable, kind := "dark", ic := "", size := 24
 	if ic != "":
 		b.icon = icon(ic); b.expand_icon = false; b.add_theme_constant_override("icon_max_width", int(size * 1.25)); b.add_theme_constant_override("h_separation", 12)
 		for n in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]: b.add_theme_color_override(n, tx if not ic.begins_with("item_") else Color.WHITE)
+	if kind in ["main", "gold"]: b.set_meta("main", true)
 	b.pressed.connect(func(): Engine.get_main_loop().root.get_node("Audio").play("toque", .7)); b.pressed.connect(fn); return b
 static func icon_btn(ic: String, fn: Callable, size := 58, c := Color("#2a2275")) -> Button:
 	var b := button("", fn, "dark", "", 22, size); b.custom_minimum_size = Vector2(size, size); var t := pic(ic, int(size * .46)); t.set_anchors_preset(Control.PRESET_FULL_RECT); t.offset_left = size * .26; t.offset_right = -size * .26; t.offset_top = size * .26; t.offset_bottom = -size * .26; b.add_child(t)
 	b.add_theme_stylebox_override("normal", box(c, 12)); return b
 static func scroll(kid: Control) -> ScrollContainer:
-	var s := ScrollContainer.new(); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.scroll_deadzone = 14; kid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.add_child(kid)
+	var s := ScrollContainer.new(); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.scroll_deadzone = 14; s.follow_focus = true; kid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.add_child(kid)
 	var bar := s.get_v_scroll_bar(); bar.custom_minimum_size.x = 6; return s
 ## Barra de atributo com ganho em destaque.
 static func bar(v: float, mx: float, add := 0.0, c := CYAN, h := 12) -> Control:
@@ -101,7 +113,7 @@ static func bar(v: float, mx: float, add := 0.0, c := CYAN, h := 12) -> Control:
 static func chip(t: String, c: Color, tx := Color.WHITE, size := 17) -> PanelContainer:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", box(c, 6, Color.WHITE, 0, .14, 12)); p.add_child(label(t, size, tx, font_h, 1)); p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; return p
 static func swatch(c: Color, on: bool, fn: Callable, size := 46) -> Button:
-	var b := Button.new(); b.custom_minimum_size = Vector2(size, size); b.focus_mode = Control.FOCUS_NONE
+	var b := Button.new(); b.custom_minimum_size = Vector2(size, size); foc(b)
 	for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, box(c, 10, Color.WHITE if on else Color(1, 1, 1, .18), 4 if on else 2))
 	b.pressed.connect(func(): Engine.get_main_loop().root.get_node("Audio").play("toque", .6)); b.pressed.connect(fn); return b
 ## Desenho do traçado de uma pista num retângulo.

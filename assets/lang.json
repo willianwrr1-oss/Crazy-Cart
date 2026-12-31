@@ -1622,5 +1622,145 @@
 "º": [
 ".",
 "º"
+],
+"Virar à esquerda": [
+"Steer left",
+"Girar a la izquierda"
+],
+"Virar à direita": [
+"Steer right",
+"Girar a la derecha"
+],
+"Acelerar": [
+"Accelerate",
+"Acelerar"
+],
+"Frear e dar ré": [
+"Brake and reverse",
+"Frenar y retroceder"
+],
+"Derrapar": [
+"Drift",
+"Derrapar"
+],
+"Usar item": [
+"Use item",
+"Usar objeto"
+],
+"Trocar câmera": [
+"Change camera",
+"Cambiar cámara"
+],
+"Pausar": [
+"Pause",
+"Pausar"
+],
+"Controle": [
+"Controller",
+"Control"
+],
+"Analógico esquerdo": [
+"Left stick",
+"Stick izquierdo"
+],
+"Analógico direito": [
+"Right stick",
+"Stick derecho"
+],
+"Eixo": [
+"Axis",
+"Eje"
+],
+"Cruz": [
+"Cross",
+"Cruz"
+],
+"Círculo": [
+"Circle",
+"Círculo"
+],
+"Quadrado": [
+"Square",
+"Cuadrado"
+],
+"Triângulo": [
+"Triangle",
+"Triángulo"
+],
+"Direcional": [
+"D-pad",
+"Cruceta"
+],
+"Botão": [
+"Button",
+"Botón"
+],
+"Nenhum controle conectado": [
+"No controller connected",
+"Ningún control conectado"
+],
+"Pronto para jogar e navegar nos menus.": [
+"Ready to race and browse the menus.",
+"Listo para jugar y navegar en los menús."
+],
+"Ligue pelo cabo USB ou pareie no Bluetooth do celular. O jogo reconhece na hora.": [
+"Plug it in by USB or pair it in your phone's Bluetooth settings. The game detects it right away.",
+"Conéctalo por USB o empareja en el Bluetooth del celular. El juego lo reconoce al instante."
+],
+"Configurar botões": [
+"Set up buttons",
+"Configurar botones"
+],
+"Controle externo (USB ou Bluetooth)": [
+"External controller (USB or Bluetooth)",
+"Control externo (USB o Bluetooth)"
+],
+"Botões do controle": [
+"Controller buttons",
+"Botones del control"
+],
+"Escolha uma ação e aperte o botão que você quer usar.": [
+"Pick an action, then press the button you want.",
+"Elige una acción y presiona el botón que quieras usar."
+],
+"Folga do analógico": [
+"Stick dead zone",
+"Zona muerta del stick"
+],
+"A barra verde acende quando a ação é apertada: use para testar. Cada modelo de controle guarda a própria configuração.": [
+"The green bar lights up while an action is pressed, so you can test it. Each controller model keeps its own setup.",
+"La barra verde se enciende al presionar la acción: úsala para probar. Cada modelo de control guarda su configuración."
+],
+"Restaurar botões": [
+"Reset buttons",
+"Restaurar botones"
+],
+"Aperte o novo botão": [
+"Press the new button",
+"Presiona el nuevo botón"
+],
+"Botões trocados": [
+"Buttons swapped",
+"Botones intercambiados"
+],
+"%s passou a usar %s.": [
+"%s now uses %s.",
+"%s ahora usa %s."
+],
+"Cancela sozinho em %d s": [
+"Cancels in %d s",
+"Se cancela en %d s"
+],
+"O controle foi desconectado.": [
+"The controller was disconnected.",
+"El control se desconectó."
+],
+"Controle conectado": [
+"Controller connected",
+"Control conectado"
+],
+"Toque na tela": [
+"Touch screen",
+"Pantalla táctil"
 ]
 }

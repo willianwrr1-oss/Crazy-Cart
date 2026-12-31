@@ -14,13 +14,15 @@ static func trk(i: int) -> Track:
 
 # ---------------------------------------------------------------- avisos
 func dialog(t: String, body: String, btns: Array, extra: Control = null) -> void:
-	close_dialog(); _dlg = Control.new(); _dlg.set_anchors_preset(Control.PRESET_FULL_RECT); m.ui.add_child(_dlg); var bg := ColorRect.new(); bg.color = Color(UI.INK, .8); bg.set_anchors_preset(Control.PRESET_FULL_RECT); _dlg.add_child(bg)
+	close_dialog(); _dlg = Control.new(); _dlg.set_anchors_preset(Control.PRESET_FULL_RECT); m.top.add_child(_dlg); var bg := ColorRect.new(); bg.color = Color(UI.INK, .94 if extra else .8); bg.set_anchors_preset(Control.PRESET_FULL_RECT); _dlg.add_child(bg)
 	var c := CenterContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); _dlg.add_child(c); var v := UI.vb(14); v.custom_minimum_size.x = 560; v.add_child(UI.title(t, 34, UI.GOLD))
 	if body != "": var l := UI.wrap(UI.label(body, 21)); l.custom_minimum_size.x = 560; v.add_child(l)
 	if extra: v.add_child(extra)
 	var h := UI.hb(12); v.add_child(h)
 	for b in btns: h.add_child(UI.grow(UI.button(b[0], func(): close_dialog(); b[1].call(), b[2], "", 22)))
-	c.add_child(UI.panel(v, UI.PANEL, 26, 18, UI.LINE))
+	var pn := UI.panel(v, UI.PANEL, 26, 18, UI.LINE); c.add_child(pn)
+	# com campo de texto, a janela sobe para o teclado não cobrir
+	if extra and not extra.find_children("*", "LineEdit", true, false).is_empty(): c.remove_child(pn); c.queue_free(); pn.set_anchors_preset(Control.PRESET_CENTER_TOP); pn.grow_horizontal = Control.GROW_DIRECTION_BOTH; pn.offset_top = 22; _dlg.add_child(pn)
 func close_dialog() -> bool:
 	if _dlg and is_instance_valid(_dlg): _dlg.queue_free(); _dlg = null; return true
 	return false
@@ -79,7 +81,7 @@ func _mark(b: Button, on: bool) -> void:
 	if not is_instance_valid(b): return
 	b.add_theme_stylebox_override("normal", UI.box(Color("#3a2fa0") if on else Color("#241d68"), 12, UI.GOLD if on else Color.TRANSPARENT, 3 if on else 0)); b.add_theme_stylebox_override("hover", b.get_theme_stylebox("normal"))
 func _track_cell(i: int, on: bool) -> Button:
-	var t := Data.track(i); var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(150, 132); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_contents = true; b.add_theme_stylebox_override("pressed", UI.box(Color("#4a3cc0"), 12)); _mark(b, false); var th: Dictionary = Data.THEMES[t.theme]
+	var t := Data.track(i); var b := Button.new(); UI.foc(b); b.custom_minimum_size = Vector2(150, 132); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_contents = true; b.add_theme_stylebox_override("pressed", UI.box(Color("#4a3cc0"), 12)); _mark(b, false); var th: Dictionary = Data.THEMES[t.theme]
 	var o := Control.new(); o.set_anchors_preset(Control.PRESET_FULL_RECT); o.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(o); var best: int = int(Store.res(i).get("place", 99)); var lock := UI.icon("lock"); var star := UI.icon("cup"); var tk := trk(i)
 	o.draw.connect(func():
 		var c := Color(th.sky[0]).lerp(Color(th.ground), .35) if on else Color("#3a3566"); o.draw_style_box(UI.box(c, 9), Rect2(6, 6, o.size.x - 12, 82)); var mp := UI.map_points(tk, Rect2(14, 14, o.size.x - 28, 66)); o.draw_polyline(mp.main, Color(0, 0, 0, .3), 7, true); o.draw_polyline(mp.main, Color(1, 1, 1, 1.0 if on else .35), 3.5, true)
@@ -112,7 +114,7 @@ func _choice(t: String, opts: Array, key: String, after := Callable(), vals := [
 func cups() -> void:
 	var v: VBoxContainer = m.open("cups", UI.L("Torneio"), m.home); var run: Dictionary = Store.d.run; var h := UI.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var list := UI.vb(8); var sc := UI.scroll(list); h.add_child(sc)
 	for i in 10:
-		var c: Array = Data.CUPS[i]; var on := Store.cup_open(i); var pl := int(Store.d.cups.get(str(i), 99)); var live: bool = run.has("cup") and int(run.cup) == i; var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size.y = 66; b.add_theme_stylebox_override("normal", UI.box(Color("#3a2fa0") if i == _cup else Color("#241d68"), 12, UI.GOLD if i == _cup else Color.TRANSPARENT, 3 if i == _cup else 0)); b.add_theme_stylebox_override("hover", b.get_theme_stylebox("normal")); b.add_theme_stylebox_override("pressed", UI.box(Color("#4a3cc0"), 12))
+		var c: Array = Data.CUPS[i]; var on := Store.cup_open(i); var pl := int(Store.d.cups.get(str(i), 99)); var live: bool = run.has("cup") and int(run.cup) == i; var b := Button.new(); UI.foc(b); b.custom_minimum_size.y = 66; b.add_theme_stylebox_override("normal", UI.box(Color("#3a2fa0") if i == _cup else Color("#241d68"), 12, UI.GOLD if i == _cup else Color.TRANSPARENT, 3 if i == _cup else 0)); b.add_theme_stylebox_override("hover", b.get_theme_stylebox("normal")); b.add_theme_stylebox_override("pressed", UI.box(Color("#4a3cc0"), 12))
 		var r := UI.hb(12); r.set_anchors_preset(Control.PRESET_FULL_RECT); r.offset_left = 14; r.offset_right = -14; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.add_child(UI.pic("cup" if on else "lock", 34, Color(c[2]) if on else Color("#7d77b5"))); r.add_child(UI.grow(UI.label(UI.L(c[0]), 24, Color.WHITE if on else Color("#9d98cc"), UI.font_h)))
 		if live: r.add_child(UI.chip(UI.L("Em disputa"), UI.RED, Color.WHITE, 15))
 		elif pl <= 10: r.add_child(UI.chip(UI.ord(pl), UI.GOLD if pl == 1 else UI.LINE, UI.INK if pl == 1 else Color.WHITE))
@@ -198,7 +200,7 @@ func settings() -> void:
 			b.add_child(_slider(UI.L("Volume geral"), "vol", 0, 100, 5))
 			for q in [["Música", "music"], ["Efeitos sonoros", "sfx"], ["Motores", "motor"]]: b.add_child(_slider(UI.L(q[0]), q[1], 0, 100, 5, "m_" + q[1]))
 		"Controles":
-			b.add_child(_choice(UI.L("Direção"), ["Botões", "Volante deslizante", "Inclinar o celular"], "steer")); b.add_child(_slider(UI.L("Sensibilidade"), "sens", 50, 200, 10)); b.add_child(_slider(UI.L("Tamanho dos botões"), "size", 70, 140, 5))
+			b.add_child(_pad_card()); b.add_child(UI.title(UI.L("Toque na tela"), 22)); b.add_child(_choice(UI.L("Direção"), ["Botões", "Volante deslizante", "Inclinar o celular"], "steer")); b.add_child(_slider(UI.L("Sensibilidade"), "sens", 50, 200, 10)); b.add_child(_slider(UI.L("Tamanho dos botões"), "size", 70, 140, 5))
 			b.add_child(_toggle(UI.L("Acelerar automaticamente"), "auto")); b.add_child(_toggle(UI.L("Inverter direção"), "invert")); b.add_child(UI.button(UI.L("Mudar a posição dos botões"), layout_editor, "dark", "edit", 21, 56))
 		"Jogabilidade":
 			b.add_child(_choice(UI.L("Dificuldade dos adversários"), ["Fácil", "Médio", "Difícil", "Insano"], "diff")); b.add_child(_choice(UI.L("Câmera"), ["Perto", "Normal", "Longe", "Capô"], "cam")); b.add_child(_toggle(UI.L("Assistência de direção"), "assist")); b.add_child(_toggle(UI.L("Vibração"), "vib")); b.add_child(_toggle(UI.L("Tremor de câmera"), "shake"))
@@ -210,11 +212,11 @@ func settings() -> void:
 			b.add_child(UI.hb(10, [UI.grow(UI.button(UI.L("Restaurar configurações padrão"), func(): var l = Store.opt("lang"); Store.d.set = Store.defaults(); Store.put("lang", l); settings(), "ghost", "restart", 18, 50)), UI.grow(UI.button(UI.L("Apagar progresso"), func(): dialog(UI.L("Apagar todo o progresso?"), UI.L("Carros, dinheiro, pistas e campeonatos serão apagados. Não dá para desfazer."), [[UI.L("Apagar"), func(): var s = Store.d.set; Store.d = Store.fresh(); Store.d.set = s; Store.clear_race(); Store.save(); Store.save(); m.home(), "main"], [UI.L("Cancelar"), func(): pass, "dark"]]), "ghost", "", 18, 50))]))
 func _toggle(t: String, key: String) -> Control:
 	var sw := Control.new(); sw.custom_minimum_size = Vector2(76, 40); sw.mouse_filter = Control.MOUSE_FILTER_IGNORE; sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER; sw.draw.connect(func(): var on: bool = Store.opt(key); sw.draw_style_box(UI.box(UI.GREEN if on else Color(1, 1, 1, .14), 20), Rect2(0, 2, 76, 36)); sw.draw_circle(Vector2(56 if on else 20, 20), 14, Color.WHITE))
-	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size.y = 48
+	var b := Button.new(); UI.foc(b); b.custom_minimum_size.y = 48
 	for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	var h := UI.hb(12, [UI.grow(UI.label(t, 21)), sw]); h.set_anchors_preset(Control.PRESET_FULL_RECT); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(h); b.pressed.connect(func(): Store.put(key, not Store.opt(key)); Audio.play("toque", .7); sw.queue_redraw()); return b
 func _slider(t: String, key: String, a: float, z: float, step: float, mute := "") -> Control:
-	var val := UI.label("%d%%" % int(Store.opt(key)), 20, UI.CYAN, UI.font_b, 2); val.custom_minimum_size.x = 62; var s := HSlider.new(); s.min_value = a; s.max_value = z; s.step = step; s.value = float(Store.opt(key)); s.custom_minimum_size.y = 40; s.focus_mode = Control.FOCUS_NONE; var tr := UI.box(Color(1, 1, 1, .14), 5); tr.content_margin_top = 5; tr.content_margin_bottom = 5; s.add_theme_stylebox_override("slider", tr); var ar := UI.box(UI.CYAN, 5); s.add_theme_stylebox_override("grabber_area", ar); s.add_theme_stylebox_override("grabber_area_highlight", ar)
+	var val := UI.label("%d%%" % int(Store.opt(key)), 20, UI.CYAN, UI.font_b, 2); val.custom_minimum_size.x = 62; var s := HSlider.new(); s.min_value = a; s.max_value = z; s.step = step; s.value = float(Store.opt(key)); s.custom_minimum_size.y = 40; UI.foc(s); var tr := UI.box(Color(1, 1, 1, .14), 5); tr.content_margin_top = 5; tr.content_margin_bottom = 5; s.add_theme_stylebox_override("slider", tr); var ar := UI.box(UI.CYAN, 5); s.add_theme_stylebox_override("grabber_area", ar); s.add_theme_stylebox_override("grabber_area_highlight", ar)
 	var gt := GradientTexture2D.new(); var gg := Gradient.new(); gg.offsets = [0.0, .86, .96]; gg.colors = [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]; gt.gradient = gg; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(.5, .5); gt.fill_to = Vector2(1, .5); gt.width = 34; gt.height = 34; s.add_theme_icon_override("grabber", gt); s.add_theme_icon_override("grabber_highlight", gt)
 	s.value_changed.connect(func(x): val.text = "%d%%" % int(x); Store.put(key, x)); s.drag_ended.connect(func(_c): Audio.play("moeda", .5)); var h := UI.hb(12, [UI.grow(s), val])
 	if mute != "":
@@ -223,6 +225,45 @@ func _slider(t: String, key: String, a: float, z: float, step: float, mute := ""
 func _help() -> void:
 	dialog(UI.L("Como jogar"), "\n".join([UI.L("• Largada: segure o acelerador (ou a derrapagem) no último segundo da contagem."), UI.L("• Derrape segurando o botão na curva. A barra muda de cor: amarelo, azul e rosa dão miniturbos cada vez maiores."), UI.L("• Siga colado em outro carro para pegar o vácuo."), UI.L("• Moedas viram dinheiro e deixam o carro um pouco mais rápido."), UI.L("• O escudo segura um ataque. Guarde a banana para quem vem colado."), UI.L("• Troque o pneu conforme o piso da pista.")]), [[UI.L("Entendi"), func(): pass, "main"]])
 func _credits() -> void: dialog(UI.L("Créditos"), "CRAZY CART %s\n“Race Crazy. Win Big!”\n\n%s\n%s\n%s" % [m.V.NAME, UI.L("Criação e direção: Willian"), UI.L("Carros, pistas, personagens, sons e músicas originais, feitos para este jogo."), UI.L("Motor Godot 4 (MIT). Fonte Barlow (OFL).")], [[UI.L("Fechar"), func(): pass, "main"]])
+# ---------------------------------------------------------------- controle externo
+func _pad_card() -> Control:
+	var on := Pad.connected(); var t := UI.label(Pad.pad_name() if on else UI.L("Nenhum controle conectado"), 22, UI.GREEN if on else Color.WHITE, UI.font_h); var s := UI.wrap(UI.label(UI.L("Pronto para jogar e navegar nos menus.") if on else UI.L("Ligue pelo cabo USB ou pareie no Bluetooth do celular. O jogo reconhece na hora."), 18, UI.MUTED))
+	var bt := UI.button(UI.L("Configurar botões"), pad_screen, "gold" if on else "dark", "edit", 21, 54); bt.disabled = not on
+	var c := UI.panel(UI.hb(16, [UI.grow(UI.vb(2, [UI.label(UI.L("Controle externo (USB ou Bluetooth)"), 18, UI.MUTED), t, s])), bt]), Color(1, 1, 1, .06), 14, 12, UI.GREEN if on else Color.TRANSPARENT); bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; _on_pad(c, settings); return c
+## Redesenha a tela quando um controle conecta ou cai.
+func _on_pad(c: Control, fn: Callable) -> void:
+	var had := [Pad.device]; var f := func():
+		if Pad.device != had[0]: had[0] = Pad.device; fn.call_deferred()
+	Pad.changed.connect(f); c.tree_exiting.connect(func(): Pad.changed.disconnect(f), CONNECT_ONE_SHOT)
+func pad_screen() -> void:
+	_tab = "Controles"
+	if not Pad.connected(): settings(); return
+	var v: VBoxContainer = m.open("pad", UI.L("Botões do controle"), settings); _on_pad(v, pad_screen); v.add_child(UI.label("%s   ·   %s" % [Pad.pad_name(), UI.L("Escolha uma ação e aperte o botão que você quer usar.")], 19, UI.MUTED))
+	var h := UI.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); var sc := UI.scroll(g); sc.size_flags_stretch_ratio = 1.7; h.add_child(sc); var bd := Pad.binds()
+	for q in Pad.ACTIONS:
+		var b := Button.new(); UI.foc(b); b.custom_minimum_size.y = 74; b.pressed.connect(_pad_ask.bind(q[0], q[1])); g.add_child(UI.grow(b))
+		for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, UI.box(Color("#241d68") if s != "pressed" else Color("#4a3cc0"), 12))
+		var r := UI.hb(10, [UI.grow(UI.label(UI.L(q[1]), 20)), UI.chip(Pad.label(bd[q[0]]), UI.LINE, Color.WHITE, 19)]); r.set_anchors_preset(Control.PRESET_FULL_RECT); r.offset_left = 16; r.offset_right = -14; b.add_child(r)
+		for n in [r, r.get_child(1)]: n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# luz de teste: acende conforme a força do comando
+		var led := Control.new(); led.set_anchors_preset(Control.PRESET_FULL_RECT); led.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(led); led.draw.connect(func(): var f := Pad.strength(q[0]); if f > 0.0: led.draw_style_box(UI.box(UI.GREEN, 3), Rect2(12, led.size.y - 9, (led.size.x - 24) * f, 5)))
+		m.get_tree().process_frame.connect(led.queue_redraw); led.tree_exiting.connect(func(): m.get_tree().process_frame.disconnect(led.queue_redraw), CONNECT_ONE_SHOT)
+	var side := UI.vb(14); h.add_child(UI.grow(UI.panel(side, Color(UI.PANEL, .92), 18, 16))); side.add_child(_slider(UI.L("Folga do analógico"), "dead", 5, 45, 5)); side.add_child(_toggle(UI.L("Acelerar automaticamente"), "auto_pad")); side.add_child(_toggle(UI.L("Vibração"), "vib"))
+	side.add_child(UI.wrap(UI.label(UI.L("A barra verde acende quando a ação é apertada: use para testar. Cada modelo de controle guarda a própria configuração."), 18, UI.MUTED))); side.add_child(_vfill()); side.add_child(UI.button(UI.L("Restaurar botões"), func(): Pad.reset_binds(); pad_screen(), "dark", "restart", 20, 54))
+func _pad_ask(a: String, t: String) -> void:
+	var cd := UI.label("", 19, UI.MUTED); dialog(UI.L("Aperte o novo botão"), UI.L(t), [[UI.L("Cancelar"), Pad.stop_capture, "dark"]], cd); var dl := _dlg; Pad.capture(); var end := Time.get_ticks_msec() + 8000
+	var done := func(v: String):
+		if not is_instance_valid(dl): return
+		var other := Pad.bind(a, v); Audio.play("compra", .7); close_dialog(); pad_screen()
+		if other != "":
+			for q in Pad.ACTIONS: if q[0] == other: dialog(UI.L("Botões trocados"), UI.L("%s passou a usar %s.") % [UI.L(q[1]), Pad.label(Pad.binds()[other])], [[UI.L("Certo"), func(): pass, "main"]])
+	Pad.captured.connect(done, CONNECT_ONE_SHOT)
+	while is_instance_valid(dl) and Pad.capturing():
+		var left := end - Time.get_ticks_msec(); cd.text = UI.L("Cancela sozinho em %d s") % ceili(left / 1000.0)
+		if left <= 0: Pad.stop_capture(); close_dialog(); break
+		await m.get_tree().process_frame
+	if Pad.captured.is_connected(done): Pad.captured.disconnect(done)
+	Pad.stop_capture()
 func layout_editor() -> void:
 	var v: VBoxContainer = m.open("layout", UI.L("Posição dos botões"), settings); v.add_child(UI.label(UI.L("Arraste cada botão para onde preferir."), 20, UI.MUTED)); var hd := Hud.new(); hd.preview = true; m.page.add_child(hd); m.page.move_child(hd, 1)
 	var drag := Control.new(); drag.set_anchors_preset(Control.PRESET_FULL_RECT); drag.mouse_filter = Control.MOUSE_FILTER_PASS; m.page.add_child(drag); m.page.move_child(drag, 2); var hold := {n = ""}

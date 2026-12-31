@@ -12,6 +12,7 @@ boot_splash/show_image=false
 [autoload]
 Store="*res://scripts/store.gd"
 Audio="*res://scripts/audio.gd"
+Pad="*res://scripts/pad.gd"
 
 [display]
 window/size/viewport_width=1280

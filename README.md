@@ -7,6 +7,7 @@
 - 8 carros, 5 peças com níveis, 6 tipos de pneu, pintura, adesivos, rodas, aerofólios, para-choques, efeitos e piloto
 - 11 itens, moedas, atalhos, rampas, obstáculos móveis, derrapagem com miniturbo e vácuo
 - Salvamento automático com cópia de segurança e retomada de corrida interrompida
+- Toque, inclinação ou controle externo (USB ou Bluetooth) com botões configuráveis por modelo
 - Português, inglês e espanhol
 
 ## Gerar o APK

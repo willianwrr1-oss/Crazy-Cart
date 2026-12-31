@@ -19,7 +19,7 @@ static func fresh() -> Dictionary:
 	}
 static func defaults() -> Dictionary:
 	return {gfx = 2, shadow = 2, fx = true, fps = 60, scale = 100, vol = 90, music = 65, sfx = 90, motor = 70, m_music = false, m_sfx = false, m_motor = false,
-		steer = 0, sens = 100, invert = false, auto = true, size = 100, pos = {}, diff = 1, grow = 0, assist = true, vib = true, cam = 1, shake = true, lang = "pt", fpsview = false}
+		pads = {}, dead = 15, auto_pad = false, steer = 0, sens = 100, invert = false, auto = true, size = 100, pos = {}, diff = 1, grow = 0, assist = true, vib = true, cam = 1, shake = true, lang = "pt", fpsview = false}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

@@ -8,6 +8,8 @@ var k: Kart
 var steer := 0.0
 var gas := false
 var brake := false
+var gas_v := 0.0                 # gatilhos do controle são graduais
+var brake_v := 0.0
 var drift := false
 var _t := 0.0
 var _touch := {}                 # dedo -> botão
@@ -39,7 +41,7 @@ func _ready() -> void:
 	for n in Data.ITEMS: _icons[n] = UI.icon("item_" + n.trim_suffix("3"))
 	_banner = UI.label("", 92, Color.WHITE, UI.slant(), 1); _banner.add_theme_constant_override("outline_size", 22); _banner.add_theme_color_override("font_outline_color", UI.INK); _banner.set_anchors_preset(Control.PRESET_FULL_RECT); _banner.offset_top = -210; add_child(_banner); _banner.visible = false
 	resized.connect(layout); layout()
-	if not preview: var b := UI.icon_btn("pause", func(): pause_pressed.emit(), 60, Color(0.05, 0.04, 0.18, .6)); b.name = "pause"; add_child(b); layout()
+	if not preview: var b := UI.icon_btn("pause", func(): pause_pressed.emit(), 60, Color(0.05, 0.04, 0.18, .6)); b.name = "pause"; b.focus_mode = Control.FOCUS_NONE; add_child(b); layout()
 
 func layout() -> void:
 	var win := Vector2(DisplayServer.window_get_size()); var sr := DisplayServer.get_display_safe_area(); var f := size.y / maxf(win.y, 1.0)
@@ -91,13 +93,20 @@ func read_input(dt: float) -> void:
 			var g := Input.get_gravity(); if g == Vector3.ZERO: g = Input.get_accelerometer()
 			_tilt = lerpf(_tilt, clampf(g.x / 9.8 * 2.7 * sens, -1, 1), 1.0 - exp(-14.0 * dt)); s = _tilt if absf(_tilt) > .05 else 0.0
 	if Store.opt("invert"): s = -s
-	var key := float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)); var pad := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+	if Pad.active: s = clampf(Pad.steer() * maxf(.6, sens), -1, 1) * (-1.0 if Store.opt("invert") else 1.0)
+	var key := float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
 	if key != 0.0: s = key
-	if absf(pad) > .15: s = pad
-	steer = s; drift = held("drift") or Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
-	brake = held("brake") or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S) or Input.is_joy_button_pressed(0, JOY_BUTTON_B)
-	gas = held("gas") or held("drift") or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
-	if Store.opt("auto") and not brake and race.sim.time >= 0.0: gas = true
+	steer = s; drift = held("drift") or Input.is_key_pressed(KEY_SHIFT) or (Pad.active and Pad.held("drift"))
+	brake = held("brake") or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
+	gas = held("gas") or held("drift") or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+	gas_v = 1.0 if gas else 0.0; brake_v = 1.0 if brake else 0.0
+	if Pad.active:
+		gas_v = maxf(gas_v, Pad.strength("gas")); brake_v = maxf(brake_v, Pad.strength("brake")); gas = gas_v > .1; brake = brake_v > .1
+		if Pad.just("item"): item_pressed.emit(); _item_press = .2
+		if Pad.just("pause"): pause_pressed.emit(); return
+		if Pad.just("cam"):
+			var c := (int(Store.opt("cam")) + 1) % 4; Store.put("cam", c); toast(UI.L("Câmera") + ": " + UI.L(["Perto", "Normal", "Longe", "Capô"][c]), UI.CYAN)
+	if Store.opt("auto_pad" if Pad.active else "auto") and not brake and race.sim.time >= 0.0: gas = true; gas_v = 1.0
 
 func banner(t: String, c := Color.WHITE, secs := 1.2, sz := 92) -> void:
 	_banner.text = t; _banner.add_theme_font_size_override("font_size", sz); _banner.modulate = c; _banner.visible = true; _banner_t = secs; _banner.pivot_offset = _banner.size * .5; _banner.scale = Vector2.ONE * 1.6
@@ -134,10 +143,12 @@ func _draw() -> void:
 	if k: _info()
 	# controles
 	if preview or not (k and k.done):
-		if visible_zone("left"): _btn("left", "left", UI.INK, held("left")); _btn("right", "right", UI.INK, held("right"))
-		if visible_zone("gas"): _btn("gas", "gas", UI.GREEN, held("gas"))
-		_btn("drift", "drift", Color("#7a2cf0"), held("drift")); _btn("brake", "brake", UI.RED, held("brake"))
-		if mode() == 1 and held("stick"):
+		if Pad.active and not preview: _pad_hint()
+		elif visible_zone("left"): _btn("left", "left", UI.INK, held("left")); _btn("right", "right", UI.INK, held("right"))
+		var touch := preview or not Pad.active
+		if touch and visible_zone("gas"): _btn("gas", "gas", UI.GREEN, held("gas"))
+		if touch: _btn("drift", "drift", Color("#7a2cf0"), held("drift")); _btn("brake", "brake", UI.RED, held("brake"))
+		if touch and mode() == 1 and held("stick"):
 			var sp: Vector2 = get_meta("sp"); draw_line(sp - Vector2(95, 0), sp + Vector2(95, 0), Color(1, 1, 1, .35), 10, true); draw_circle(Vector2(clampf(float(get_meta("cur")), sp.x - 95, sp.x + 95), sp.y), 40, Color(1, 1, 1, .55))
 		elif mode() == 1 and preview: _txt(UI.L("Arraste deste lado para virar"), Vector2(_safe.x + 40, size.y - 90), 24)
 		var z: Array = _zones.item; var p: Vector2 = z[0]; var r: float = z[1]; var it := k.item if k else "casco_verde"; var hot := it != ""
@@ -146,6 +157,11 @@ func _draw() -> void:
 		if it != "":
 			var s := r * (1.45 + (.12 * sin(_t * 6.0) if hot else 0.0) - _item_press); draw_texture_rect(_icons[it], Rect2(p - Vector2(s, s) * .5, Vector2(s, s)), false)
 			if k and k.item_n > 1: _txt("×%d" % k.item_n, p + Vector2(r * .45, r * .85), 34, UI.GOLD, UI.font_b, HORIZONTAL_ALIGNMENT_CENTER)
+
+## Com o controle em uso, os botões de toque somem e o item mostra qual botão usar.
+func _pad_hint() -> void:
+	var z: Array = _zones.item; _txt(Pad.label(Pad.binds().item), z[0] + Vector2(0, z[1] + 30), 24, Color.WHITE, UI.font_b, HORIZONTAL_ALIGNMENT_CENTER)
+	if race.sim.time < 0.0: _txt("%s: %s     %s: %s" % [UI.L("Acelerar"), Pad.label(Pad.binds().gas), UI.L("Derrapar"), Pad.label(Pad.binds().drift)], Vector2(size.x * .5, size.y - _safe.w - 110), 26, Color.WHITE, UI.font_h, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _info() -> void:
 	var sim: Sim = race.sim; var x := _safe.x; var y := _safe.y; var tot := sim.karts.size()

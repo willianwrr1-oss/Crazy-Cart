@@ -1,6 +1,7 @@
-Crazy Cart 1.0.0 - primeira versao
+Crazy Cart 1.1.0
 
-- Projeto completo: codigo, modelos, sons, pistas e workflow do APK (.github)
-- 50 pistas, 10 campeonatos, 8 carros, 11 itens, garagem, salvamento e retomada
-- Dificuldade em 4 niveis; no torneio, rivais que evoluem ou ficam no nivel inicial
-- Atualizacao pelo app via Releases do GitHub
+- Controle externo por USB ou Bluetooth: corrida e menus
+- Opcoes > Controles > Configurar botoes: 8 acoes, uma configuracao por modelo de controle
+- Folga do analogico, aceleracao automatica propria e vibracao do controle
+- Corrida pausa sozinha se o controle desconectar
+- Janela de boas-vindas (e os outros avisos) fica sempre a frente do menu; campo de texto sobe para o teclado nao cobrir

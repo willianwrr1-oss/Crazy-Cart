@@ -2,6 +2,7 @@ extends Node
 ## Navegação entre telas e regras de progressão. As telas ficam em screens_*.gd.
 const V := preload("res://scripts/version.gd")
 var ui := CanvasLayer.new()
+var top := CanvasLayer.new()     # avisos: camada própria, sempre à frente das telas
 var page: Control
 var stage: Stage
 var race: Race
@@ -13,7 +14,7 @@ var scr: Screens
 var gar: Garage
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS; ui.layer = 5; add_child(ui); add_child(upd); scr = Screens.new(); scr.m = self; gar = Garage.new(); gar.m = self
+	Pad.main = self; process_mode = Node.PROCESS_MODE_ALWAYS; ui.layer = 5; add_child(ui); top.layer = 9; add_child(top); add_child(upd); scr = Screens.new(); scr.m = self; gar = Garage.new(); gar.m = self
 	get_tree().root.size_changed.connect(_safe_pad)
 	upd.status.connect(func(_t, has): _found(has))
 	if "--selftest" in OS.get_cmdline_user_args() or "--shots" in OS.get_cmdline_user_args(): load("res://tools/check.gd").new().run(self); return
@@ -30,11 +31,21 @@ func _intro() -> void:
 	if Store.recovered: scr.dialog(UI.L("Progresso recuperado"), UI.L("O arquivo principal estava danificado. O jogo voltou para a cópia de segurança mais recente."), [[UI.L("Certo"), func(): pass, "main"]])
 	elif Store.d.first: scr.welcome()
 
-func _notification(w: int) -> void:
-	if w == NOTIFICATION_WM_GO_BACK_REQUEST:
+func _notification(w: int) -> void: if w == NOTIFICATION_WM_GO_BACK_REQUEST: go_back()
+## Parte da tela em que o controle navega; nulo durante a corrida.
+func focus_scope() -> Control:
+	if scr and scr._dlg and is_instance_valid(scr._dlg) and not scr._dlg.is_queued_for_deletion(): return scr._dlg
+	if race: return race.pause_box if race.paused and is_instance_valid(race.pause_box) else null
+	return page if page and not page.is_queued_for_deletion() and cur != "load" else null
+var _back_t := 0
+## Voltar do Android e botão B do controle. Alguns controles mandam os dois juntos: vale um só.
+func go_back() -> void:
+	if Pad.capturing() or Time.get_ticks_msec() - _back_t < 250: return
+	_back_t = Time.get_ticks_msec()
+	if true:
 		if race:
 			if race.paused: race.resume()
-			else: race.pause()
+			elif not Pad.active: race.pause()
 		elif scr and scr.close_dialog(): pass
 		elif back.is_valid(): Audio.play("volta_menu"); back.call()
 		else: scr.dialog(UI.L("Sair do jogo?"), "", [[UI.L("Sair"), func(): Store.save(); get_tree().quit(), "main"], [UI.L("Ficar"), func(): pass, "dark"]])
@@ -62,7 +73,7 @@ func open(name: String, title: String, back_fn := Callable(), use_stage := false
 		var bg := ColorRect.new(); bg.set_anchors_preset(Control.PRESET_FULL_RECT); var m := ShaderMaterial.new(); m.shader = load("res://shaders/menu_bg.gdshader"); bg.material = m; page.add_child(bg)
 	var pad := MarginContainer.new(); pad.name = "pad"; pad.set_anchors_preset(Control.PRESET_FULL_RECT); pad.mouse_filter = Control.MOUSE_FILTER_IGNORE; page.add_child(pad); var v := UI.vb(12); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; pad.add_child(v); _safe_pad()
 	if title != "":
-		var h := UI.hb(16); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h); h.add_child(UI.icon_btn("back", func(): Audio.play("volta_menu", .6); back.call())); h.add_child(UI.grow(UI.title(title, 38))); h.add_child(wallet())
+		var h := UI.hb(16); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h); var bb := UI.icon_btn("back", func(): Audio.play("volta_menu", .6); back.call()); bb.set_meta("back", true); h.add_child(bb); h.add_child(UI.grow(UI.title(title, 38))); h.add_child(wallet())
 	pad.modulate.a = 0.0; create_tween().tween_property(pad, "modulate:a", 1.0, .16); return v
 func wallet() -> Control:
 	var l := UI.label(UI.money(int(Store.d.cash)), 28, UI.GOLD, UI.font_b); var p := UI.panel(UI.hb(8, [UI.pic("item_moeda", 32), l]), Color(UI.INK, .7), 8, 10); p.size_flags_vertical = Control.SIZE_SHRINK_CENTER

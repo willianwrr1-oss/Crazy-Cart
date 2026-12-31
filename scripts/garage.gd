@@ -58,7 +58,7 @@ func _pay(price: int, fn: Callable) -> void:
 		Audio.play("erro"); m.scr.dialog(UI.L("Falta dinheiro"), UI.L("Faltam %s. Dispute o torneio para ganhar mais.") % UI.money(price - int(Store.d.cash)), [[UI.L("Certo"), func(): pass, "main"]]); return
 	Audio.play("compra"); fn.call(); Store.check_goals(); Store.touch(); draw()
 func _row(t: String, sub: String, on: bool, right: Control, fn: Callable) -> Button:
-	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size.y = 56; for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, UI.box(Color("#3a2fa0") if on else Color(1, 1, 1, .06), 10, UI.GOLD if on else Color.TRANSPARENT, 2 if on else 0))
+	var b := Button.new(); UI.foc(b); b.custom_minimum_size.y = 56; for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, UI.box(Color("#3a2fa0") if on else Color(1, 1, 1, .06), 10, UI.GOLD if on else Color.TRANSPARENT, 2 if on else 0))
 	var h := UI.hb(10, [UI.grow(UI.vb(0, [UI.label(t, 20, Color.WHITE, UI.font_h)] + ([UI.label(sub, 14, UI.MUTED)] if sub != "" else [])))]); 
 	if right: h.add_child(right)
 	h.set_anchors_preset(Control.PRESET_FULL_RECT); h.offset_left = 12; h.offset_right = -12; h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.get_child(0).mouse_filter = Control.MOUSE_FILTER_IGNORE; h.get_child(0).alignment = BoxContainer.ALIGNMENT_CENTER; b.add_child(h); b.pressed.connect(func(): Audio.play("toque", .7); fn.call()); return b

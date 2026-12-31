@@ -34,6 +34,9 @@ func _shots() -> void:
 	if want("settings"):
 		for t in ["Gráficos", "Áudio", "Controles", "Jogabilidade", "Sistema"]: m.scr._tab = t; m.scr.settings(); await shot("set_" + str(["Gráficos", "Áudio", "Controles", "Jogabilidade", "Sistema"].find(t)))
 		m.scr.layout_editor(); await shot("layout")
+	if want("welcome"): m.scr.welcome(); m.update_ready = false; m._found(true); await shot("welcome"); m.scr.close_dialog()
+	if want("pad"):
+		Pad._names[0] = ["Xbox Wireless Controller", "xx"]; _press(JOY_BUTTON_DPAD_DOWN, true); await frames(1); _press(JOY_BUTTON_DPAD_DOWN, false); m.scr._tab = "Controles"; m.scr.settings(); await shot("pad_card", 6); m.scr.pad_screen(); await frames(3); _axis(5, .7); await shot("pad", 4); _axis(5, 0); m.scr._pad_ask("drift", "Derrapar"); await shot("pad_ask", 4); m.scr.close_dialog()
 	if want("layout"): m.scr.layout_editor(); await shot("layout")
 	if want("race"):
 		for q in (OS.get_environment("TR") if OS.get_environment("TR") != "" else "0").split(","):
@@ -49,6 +52,27 @@ func _shots() -> void:
 				r._finish(); await shot("results", 8)
 				m.scr._after({cfg = {mode = "cup", cup = 0}}, {cup_place = 1, cup_prize = 9000, final = [{id = 9, name = "Willian", pts = 62, c = "#e8202e"}, {id = 1, name = "Nina", pts = 51, c = "#ff3da6"}]}); await shot("cupend")
 
+func _press(b: int, on: bool, dev := 0) -> void: var e := InputEventJoypadButton.new(); e.device = dev; e.button_index = b as JoyButton; e.pressed = on; Input.parse_input_event(e)
+func _axis(a: int, v: float) -> void: var e := InputEventJoypadMotion.new(); e.device = 0; e.axis = a as JoyAxis; e.axis_value = v; Input.parse_input_event(e)
+func _tap(b: int) -> void: _press(b, true); await frames(2); _press(b, false); await frames(2)
+func _pad() -> void:
+	Store.d.first = false; m.home(); await frames(2); ok(not Pad.active, "sem controle, nada muda")
+	await _tap(JOY_BUTTON_DPAD_DOWN); await frames(3); var a := m.get_viewport().gui_get_focus_owner(); ok(Pad.active and a != null, "controle ativa a seleção no menu")
+	await _tap(JOY_BUTTON_DPAD_DOWN); var b := m.get_viewport().gui_get_focus_owner(); ok(b != null and a != b, "direcional anda pelo menu")
+	m.scr._tab = "Controles"; m.scr.settings(); await frames(4); m.scr.pad_screen(); await frames(4); ok(m.cur == "pad", "tela de botões do controle abre")
+	# troca: item passa para R1 (que era da derrapagem) e a derrapagem herda o A
+	m.scr._pad_ask("item", "Usar item"); await frames(30); await _tap(JOY_BUTTON_RIGHT_SHOULDER); await frames(3); ok(Pad.binds().item == "b:10" and Pad.binds().drift == "b:0", "botão trocado sem repetir função"); m.scr.close_dialog()
+	m.scr._pad_ask("gas", "Acelerar"); await frames(30); _axis(5, .9); await frames(3); _axis(5, 0.0); ok(Pad.binds().gas == "a:5:+", "gatilho aceito como botão"); m.scr.close_dialog()
+	await _tap(JOY_BUTTON_B); await frames(20); ok(m.cur == "settings", "B volta de tela")
+	m.launch({mode = "quick", track = 0, laps = 4, diff = 1, tier = 0.0}); await frames(3)
+	while m.race == null or not m.race.is_processing(): await frames(1)
+	var r: Race = m.race
+	while r.sim.time < .5: await frames(1)
+	_axis(5, 1.0); await frames(60); var v := r.me.speed(); ok(v > 8.0, "gatilho acelera (%.0f m/s)" % v); _axis(0, 1.0); var y := r.me.yaw; await frames(15); ok(angle_difference(y, r.me.yaw) < -.05, "analógico vira à direita"); _axis(0, 0.0)
+	r.me.item = "turbo"; r.me.item_n = 1; r.me.spin_t = 0.0; await _tap(JOY_BUTTON_RIGHT_SHOULDER); ok(r.me.item == "", "botão configurado usa o item")
+	await _tap(JOY_BUTTON_START); ok(r.paused, "Start pausa"); await _tap(JOY_BUTTON_START); ok(not r.paused, "Start retoma")
+	Pad._conn(0, false); await frames(2); ok(r.paused and not Pad.active, "controle desconectado pausa a corrida"); r.resume(); m.leave_race(); Store.clear_race(); m.home(); await frames(2)
+	m.scr.welcome(); m._found(true); await frames(2); ok(m.scr._dlg.get_parent() == m.top and m.top.layer > m.ui.layer, "aviso fica à frente mesmo com o menu redesenhado"); m.scr.close_dialog()
 ## PART=equilibrio D=0..3: colocação de um piloto mediano com carro compatível em cada copa.
 func _balance() -> void:
 	var d := int(OS.get_environment("D")); var n0 := maxi(1, int(OS.get_environment("N")))
@@ -112,6 +136,7 @@ func _rules() -> void:
 		var need: String = {casco_verde = "gone", casco_verde3 = "gone", casco_vermelho = "gone", casco_azul = "boom", banana = "gone", bomba = "boom", raio = "zap"}.get(it, "use")
 		ok(seen.has("use") and seen.get(need, 0) > 0 and (it != "escudo" or was_shield) and (it != "ima" or was_mag) and (not it in ["turbo", "mega"] or was_boost), "item %s funciona (%s)" % [it, need])
 	var rel := Updater.parse_release({tag_name = "v1.2.0-29712345", assets = [{name = "Crazy-Cart.apk", browser_download_url = "https://x/a.apk"}]}); ok(rel.code == 29712345 and rel.url != "" and rel.name == "v1.2.0", "leitura da Release")
+	await _pad()
 	# telas em todos os idiomas, sem erro
 	for lg in ["pt", "en", "es"]:
 		Store.d.set.lang = lg

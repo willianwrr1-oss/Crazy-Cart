@@ -70,7 +70,14 @@ func _ready() -> void:
 	if fx and track.theme.get("rain", false): rain = Fx.emitter({n = 260, life = .55, size = .055, c = Color(.8, .9, 1, .55), v = 24.0, spread = 3.0, g = -30.0, dir = Vector3(.1, -1, 0), box = Vector3(16, 1, 16)}); add_child(rain); rain.emitting = true
 	if fx and track.info.theme == "neve": rain = Fx.emitter({n = 170, life = 3.0, size = .10, c = Color(1, 1, 1, .9), c2 = Color(1, 1, 1, .7), v = 3.0, spread = 25.0, g = -1.5, dir = Vector3(.3, -1, 0), box = Vector3(22, 2, 22)}); add_child(rain); rain.emitting = true
 	if fx and track.info.theme == "vulcao": rain = Fx.emitter({n = 70, life = 3.0, size = .12, c = Color(1, .6, .15, 1), c2 = Color(1, .2, 0, 0), v = 3.0, spread = 50.0, g = .8, add = true, box = Vector3(22, 3, 22)}); add_child(rain); rain.emitting = true
+	Pad.lost.connect(_pad_lost); Pad.changed.connect(_pad_changed)
 	cam_yaw = me.yaw; cam_pos = me.pos + Vector3(0, 6, 0) - me.fwd() * 12.0; Audio.music(track.theme.music); _camera(1.0, 1.0); Store.clear_race()
+
+func _pad_lost() -> void:
+	if me.done or paused: return
+	pause()
+	if pause_box: var l := UI.label(UI.L("O controle foi desconectado."), 22, UI.GOLD, UI.font_s, 1); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); l.position.y += 40; l.grow_horizontal = Control.GROW_DIRECTION_BOTH; pause_box.add_child(l)
+func _pad_changed() -> void: if Pad.active and not paused: hud.release_all(); hud.toast(UI.L("Controle conectado"), UI.CYAN)
 
 func snapshot() -> Dictionary: return {ver = 1, cfg = cfg, sim = sim.save()}
 func save_now() -> void: if not me.done and not demo and sim.time > 0.0: Store.save_race(snapshot())
@@ -78,7 +85,8 @@ func save_now() -> void: if not me.done and not demo and sim.time > 0.0: Store.s
 func _process(dt: float) -> void:
 	if paused: return
 	dt = minf(dt, .1); time += dt; hud.read_input(dt)
-	if not demo: me.in_steer = hud.steer; me.in_gas = 1.0 if hud.gas else 0.0; me.in_brake = 1.0 if hud.brake else 0.0; me.in_drift = hud.drift
+	if paused: return
+	if not demo: me.in_steer = hud.steer; me.in_gas = hud.gas_v; me.in_brake = hud.brake_v; me.in_drift = hud.drift
 	if sim.assist and not demo and not me.done and sim.time > 0.0: _assist()
 	acc += dt; var n := 0
 	while acc >= Sim.DT and n < 8:
@@ -190,7 +198,10 @@ func boom(p: Vector3, r: float) -> void:
 	var l := OmniLight3D.new(); l.light_color = Color("#ff9a2a"); l.light_energy = 6.0; l.omni_range = r * 2.6; add_child(l); l.global_position = p + Vector3.UP * 2.0; var t := create_tween(); t.tween_property(l, "light_energy", 0.0, .45); t.tween_callback(l.queue_free)
 	var ring := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = .88; tm.outer_radius = 1.0; ring.mesh = tm; ring.material_override = Models.tinted("glow", Color("#ffb347")); add_child(ring); ring.global_position = p + Vector3.UP * .4; t = create_tween().set_parallel(); t.tween_property(ring, "scale", Vector3(r, .4, r), .32); t.chain().tween_callback(ring.queue_free)
 
-func vib(ms: int) -> void: if Store.opt("vib") and not demo: Input.vibrate_handheld(ms)
+func vib(ms: int) -> void:
+	if not Store.opt("vib") or demo: return
+	if Pad.active: Pad.vibrate(ms)
+	else: Input.vibrate_handheld(ms)
 func _snd(n: String, k: Kart, vol := 1.0, p := 1.0) -> void:
 	var v := vol
 	if k and k != me: v *= clampf(1.0 - k.pos.distance_to(me.pos) / 55.0, 0, 1) * .8
