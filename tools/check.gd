@@ -174,7 +174,7 @@ func _rules() -> void:
 		if zi._roll(ki) in ["melao_azul", "raio", "melao_amarelo"]: bad_it = true
 	ok(types / 200.0 > 7.0 and not bad_it, "itens variados: %.1f tipos em 10 caixas" % (types / 200.0))
 	# caveira: acerta o próximo carro de qualquer distância, na pista com ponte, mesmo pulando; em 1º vai no 2º; escudo segura
-	for q in [[0, 5, false, false], [5, 5, true, false], [58, 9, true, false], [0, 1, false, false], [33, 4, false, true]]:
+	for q in [[0, 5, false, false], [5, 5, false, false], [58, 9, false, false], [0, 1, false, false], [33, 4, false, true]]:
 		var z2 := Sim.new(); z2.setup(Track.make(q[0]), Race.grid({mode = "quick", track = q[0], laps = 4, diff = 1, tier = 2.0}), 4, 1, 3); z2.autopilot = true
 		while z2.time < 14.0: z2.step(); z2.events.clear()
 		var P2 := z2.track.main; var by: Kart = null; var t2: Kart = null
@@ -225,7 +225,7 @@ func _tracks() -> void:
 		var o := s.karts.duplicate(); o.sort_custom(func(x, y): return x.place < y.place); var laps_ok := range(10).all(func(q): return laps.get(q, 0) == info.laps - 1)
 		ok(s.finished == 10 and laps_ok and o[9].done_t < 260.0 and o[0].done_t > 95.0, "%2d %-22s %s %.0f a %.0f s, volta %.1f, muros %d, resgates %d, acertos %d, atalhos %d, salto %.1f m" % [i + 1, info.name, ("N" if sk.night else "D") + ("c" if sk.rain else "-") + ("P" if not t.bridge.is_empty() else " "), o[0].done_t, o[9].done_t, o[0].best, c.get("wall", 0), c.get("reset", 0), c.get("hit", 0), s.karts.filter(func(k): return k.want_cut).size(), maxd])
 
-## Pulo sobre óleo, obstáculo e melão; ré solta junto com o botão e nunca fica presa.
+## Pulo sobre óleo, obstáculo e melão; o freio só reduz e nunca fica preso.
 func _jump_and_reverse() -> void:
 	for what in ["óleo", "obstáculo", "melão"]:
 		var res := []
@@ -251,10 +251,34 @@ func _jump_and_reverse() -> void:
 		for q in int(t * 60): r.time += 1.0 / 60; h.read_input(1.0 / 60); me.in_steer = 0.0; me.in_gas = h.gas_v; me.in_brake = h.brake_v; me.in_drift = false; r._assist(); r.sim.step(); r.sim.events.clear()
 	var touch := func(i: int, z: String, on: bool): var e := InputEventScreenTouch.new(); e.index = i; e.pressed = on; e.position = h._zones[z][0]; h._input(e)
 	while r.sim.time < 4.0: run.call(.1)
-	touch.call(0, "brake", true); run.call(4.0); ok(me.speed() < -4.0, "ré com o botão apertado (%.1f m/s)" % me.speed())
-	touch.call(0, "brake", false); run.call(1.2); ok(me.speed() > 5.0, "soltou: volta a acelerar (%.1f m/s)" % me.speed())
-	touch.call(0, "brake", true); run.call(4.0); h.notification(Node.NOTIFICATION_APPLICATION_PAUSED); run.call(1.2); ok(me.speed() > 5.0, "sair do jogo solta a ré (%.1f m/s)" % me.speed())
-	touch.call(0, "brake", true); run.call(12.0); ok(me.speed() > 5.0, "ré presa é cortada sozinha (%.1f m/s)" % me.speed())
-	touch.call(1, "brake", true); run.call(4.0); ok(me.speed() < -4.0, "depois do corte o botão volta a funcionar (%.1f m/s)" % me.speed()); touch.call(1, "brake", false)
+	run.call(3.0); var v0 := me.speed(); touch.call(0, "brake", true); run.call(1.0); ok(me.speed() < v0 - 8.0 and me.speed() > 5.0, "freio reduz e nunca dá ré (%.1f para %.1f m/s)" % [v0, me.speed()])
+	touch.call(0, "brake", false); run.call(1.5); ok(me.speed() > 10.0, "soltou: volta a acelerar (%.1f m/s)" % me.speed())
+	touch.call(0, "brake", true); run.call(6.0); ok(me.speed() > 15.0, "freio preso é ignorado (%.1f m/s)" % me.speed()); touch.call(0, "brake", false); run.call(.1)
+	touch.call(1, "brake", true); run.call(.3); ok(h.brake, "depois disso o botão volta a funcionar"); touch.call(1, "brake", false)
+	h._brk_lock = true; h._touch[7] = "brake"; run.call(1.0); ok(not h.brake, "freio que já vem ligado na largada não vale"); h._touch.clear()
+	# pulo na hora certa escapa dos três perseguidores; cedo demais, não
+	for it in ["melao_amarelo", "melao_azul", "caveira"]:
+		for when in [.30, 1.1]:
+			var esc := 0; var hits := 0
+			for sd in 6:
+				var z := Sim.new(); z.setup(Track.make(0), Race.grid({mode = "quick", track = 0, laps = 4, diff = 0, tier = 2.0}), 4, 0, sd); z.autopilot = true
+				while z.time < 12.0: z.step(); z.events.clear()
+				var hu := z.human(); var by: Kart = null
+				for k in z.karts:
+					k.item = ""; k.roul_t = 0.0; k.spin_t = 0.0; k.inv_t = 0.0; k.shield_t = 0.0
+					if k != hu and by == null: by = k
+				for k in z.karts: if k != hu and k != by: k.done = true; k.idx = z.track.main.wrapi_(hu.idx + z.track.main.n / 2); k.pos = z.track.main.at(k.idx, 0.0); k.pid = 0
+				for b in z.box_t.size(): z.box_t[b] = 99.0
+				for b in z.obst_t.size(): z.obst_t[b] = 99.0
+				z.oils.clear(); z.shots.clear(); z.track.movers.clear(); hu.place = 1; by.place = 2; hu.prog = by.prog + 60.0; var at := z.track.main.wrapi_(hu.idx - int(38.0 / Track.DS)); by.pos = z.track.main.at(at, 0.0); by.idx = at; by.yaw = z.track.main.yaw(at); by.vel = by.fwd() * hu.speed()
+				by.item = it; by.item_n = 1; z.use_item(by); var end := false; var t1 := z.time; var did := false
+				while z.time < t1 + 8.0 and not end:
+					if not did and not z.shots.is_empty() and z.eta(z.shots[0], hu) < when: did = true; z.jump(hu)
+					z.step()
+					for e in z.events:
+						if e.k == hu and e.t == "dodge": esc += 1; end = true
+						elif e.k == hu and e.t == "hit": hits += 1; end = true
+					z.events.clear()
+			ok(esc >= 5 if when < 1.0 else hits >= 5, "%s, pulo a %.2f s: escapou %d, acertado %d de 6" % [it, when, esc, hits])
 	run.call(2.0); me.air = false; touch.call(0, "jump", true); run.call(.15); ok(me.air and r.sim.height(me) > .5, "botão de pular tira o carro do chão (%.2f m)" % r.sim.height(me)); touch.call(0, "jump", false)
 	r.queue_free(); await frames(2); Store.d.set = old

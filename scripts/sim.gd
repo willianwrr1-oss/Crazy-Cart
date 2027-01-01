@@ -88,6 +88,16 @@ func boost(k: Kart, t: float, f: float) -> void:
 	k.boost_t = maxf(k.boost_t, t * float(k.st.boost)); k.boost_k = maxf(k.boost_k if k.boost_t > .05 else 1.0, f)
 
 ## Pulo simples: altura fixa, sem carregar. Passa por cima de óleo, obstáculos baixos e melões rasteiros.
+const SLOW := 8.0         # m/s, mínimo do freio
+## Pulo na hora certa: só vale o botão (não a rampa) e só na subida e no alto.
+func _dodged(k: Kart) -> bool: return k.air and k.jump_t > .45 and height(k) > .6
+## Segundos até o perseguidor alcançar k; 99 quando ele não está atrás de k.
+func eta(s: Dictionary, k: Kart) -> float:
+	if s.get("lost", false) or k.done or not (s.tg == k.id if s.kind in ["melao_amarelo", "caveira"] else (s.kind == "melao_azul" and k.place == 1)): return 99.0
+	var d: Vector3 = k.pos - s.pos; d.y = 0.0; var l := d.length(); var c: float = ((s.vel as Vector3) - k.vel).dot(d) / maxf(l, .1)
+	return maxf(0.0, l - 2.0) / c if c > 4.0 and l < 70.0 else 99.0
+func _escape(s: Dictionary, k: Kart) -> void:
+	s.tg = -1; s.lost = true; s.life = minf(s.life, .7); ev("dodge", k, {by = karts[s.by], m = s.kind})
 func jump(k: Kart) -> void: if time >= 0.0 and not k.done: k.jump_q = .16
 func height(k: Kart) -> float: return k.pos.y - track.ground(k.pos, k.pid, k.idx) if k.air else 0.0
 
@@ -150,10 +160,10 @@ func _move(k: Kart) -> void:
 		if vf < top: vf = minf(top, vf + 62.0 * DT)
 	elif gas > 0.0 and vf < top: vf += acc * gas * maxf(.05, 1.0 - pow(maxf(vf, 0.0) / top, 2.4)) * DT
 	if vf > top: vf = maxf(top, vf - (26.0 if k.off else 13.0) * DT)
-	if gas > 0.0 and k.in_brake <= 0.0 and vf < 0.0: vf = minf(0.0, vf + 18.0 * DT)   # soltou a ré: sai dela na hora
+	if vf < 0.0: vf = minf(0.0, vf + 18.0 * DT)   # não existe ré: só um empurrão leva para trás, e passa logo
 	if k.in_brake > 0.0 and not spinning:
-		if vf > .5: vf = maxf(0.0, vf - (20.0 + float(k.st.brake) * 2.4) * minf(1.0, grip) * k.in_brake * DT)
-		elif gas <= 0.0: vf = maxf(-9.0, vf - 14.0 * DT)
+		var low := SLOW if k.human else 0.0   # o freio do jogador reduz, não para o carro
+		if vf > low: vf = maxf(low, vf - (20.0 + float(k.st.brake) * 2.4) * minf(1.0, grip) * k.in_brake * DT)
 	elif gas <= 0.0: vf = move_toward(vf, 0.0, (5.0 if not spinning else 16.0) * DT)
 	if not k.air: vf -= P.slope[i] * P.tan[i].dot(f) * 9.0 * DT
 	# direção
@@ -218,7 +228,7 @@ func _move(k: Kart) -> void:
 	# contramão e carro preso
 	var along := k.vel.dot(P.tan[i]); k.wrong_t = k.wrong_t + DT if k.fwd().dot(P.tan[i]) < -.3 and k.pid == 0 else 0.0
 	k.stuck_t = k.stuck_t + DT if along < 2.0 and not spinning and k.in_gas > .3 else 0.0
-	if k.stuck_t > (3.0 if k.human else 1.6) or k.wrong_t > (9.0 if k.human else 1.2): _reset(k)
+	if k.stuck_t > 1.6 or k.wrong_t > (4.0 if k.human else 1.2): _reset(k)
 
 static func mini_level(t: float) -> int: return 0 if t < .75 else (1 if t < 1.55 else (2 if t < 2.6 else 3))
 func _end_drift(k: Kart, ok: bool) -> void:
@@ -394,6 +404,16 @@ func _fire(k: Kart, kind: String, v: Vector3, life: float, vy := 0.0) -> void:
 func _shot(s: Dictionary) -> bool:
 	s.life -= DT; s.age += DT
 	var P := track.path(s.pid); s.idx = P.locate(s.pos, s.idx)
+	if s.get("lost", false):        # o alvo pulou: passa direto e some
+		s.pos += s.vel * DT
+		if s.life <= 0.0: ev("gone", null, {p = s.pos, m = s.kind}); return true
+		return false
+	# rival perseguido pode tentar o pulo, uma vez por ataque
+	if not s.get("seen", false):
+		for k in karts:
+			if not k.human and eta(s, k) < .28:
+				s.seen = true
+				if not k.air and rng.randf() < [.03, .08, .15, .22][diff]: k.jump_q = .05
 	if s.kind == "melao_azul":
 		var ld: Kart = null
 		for k in karts: if not k.done and (ld == null or k.place < ld.place): ld = k
@@ -404,10 +424,11 @@ func _shot(s: Dictionary) -> bool:
 		var dir := goal - s.pos as Vector3; dir.y = 0
 		s.vel = (s.vel as Vector3).lerp(dir.normalized() * 92.0, 1.0 - exp(-7.0 * DT)); s.pos += s.vel * DT
 		s.pos.y = lerpf(s.pos.y, (ld.pos.y if d.length() < 45.0 else P.pos[s.idx].y) + clampf(d.length() * .12, .8, 3.5), .12)
+		if d.length() < 3.0 and _dodged(ld): _escape(s, ld); return false
 		if d.length() < 2.6: _blast(s.pos, 6.0, karts[s.by]); return true
 		return false
 	if s.kind == "caveira":
-		# voa pelo traçado até o alvo, de qualquer distância; muro, obstáculo e pulo não seguram, só o escudo
+		# voa pelo traçado até o alvo, de qualquer distância; muro e obstáculo não seguram; escudo ou pulo na hora certa, sim
 		if s.tg < 0 or karts[s.tg].done or s.life <= 0.0: ev("gone", null, {p = s.pos, m = s.kind}); return true
 		var t := karts[s.tg]; var M := track.main
 		if s.pid != 0: s.pid = 0; s.idx = M.locate_all(s.pos)
@@ -416,6 +437,7 @@ func _shot(s: Dictionary) -> bool:
 		var dir: Vector3 = goal - s.pos; var sp := maxf(92.0, t.vel.length() + 34.0)
 		if near and t.inv_t > 0.0: sp = t.vel.length() + clampf((dir.length() - 5.0) * 4.0, -8.0, 34.0)   # alvo protegido: espera ao lado
 		s.vel = (s.vel as Vector3).lerp(dir.normalized() * sp, 1.0 - exp(-(14.0 if near else 8.0) * DT)); s.pos += s.vel * DT
+		if near and t.inv_t <= 0.0 and (t.pos + Vector3.UP * .7).distance_to(s.pos) < 3.0 and _dodged(t): _escape(s, t); return false
 		if near and t.inv_t <= 0.0 and (t.pos + Vector3.UP * .7).distance_to(s.pos) < 2.6: hit(t, "melon", karts[s.by]); ev("gone", null, {p = s.pos, m = s.kind}); return true
 		return false
 	if s.kind == "bomba":
@@ -445,7 +467,9 @@ func _shot(s: Dictionary) -> bool:
 	if s.b > 5 or s.life <= 0.0: ev("gone", null, {p = s.pos, m = s.kind}); return true
 	for k in karts:
 		if k.id == s.by and s.age < .6: continue
-		if k.air and k.pos.y - s.pos.y > .2: continue   # pulou por cima
+		if k.air and k.pos.y - s.pos.y > .1:   # pulou por cima
+			if k.id == s.tg and Vector2(k.pos.x - s.pos.x, k.pos.z - s.pos.z).length() < 2.4: _escape(s, k); return false
+			continue
 		var d := k.pos - s.pos as Vector3; d.y *= .5
 		if d.length() < 1.75: hit(k, "melon", karts[s.by]); ev("gone", null, {p = s.pos, m = s.kind}); return true
 	return false

@@ -410,7 +410,7 @@ Carro pesado empurra. Carro leve arranca.|Heavy cars shove. Light cars launch.|E
 Virar à esquerda|Steer left|Girar a la izquierda
 Virar à direita|Steer right|Girar a la derecha
 Acelerar|Accelerate|Acelerar
-Frear e dar ré|Brake and reverse|Frenar y retroceder
+Frear|Brake|Frenar
 Derrapar|Drift|Derrapar
 Pular|Jump|Saltar
 • Pule para passar por cima de óleo, obstáculos e melões no chão.|• Jump over oil, obstacles and melons on the ground.|• Salta por encima del aceite, los obstáculos y los melones del suelo.
@@ -496,12 +496,16 @@ Copa Lendária|Legend Cup|Copa Legendaria
 Copa Suprema|Supreme Cup|Copa Suprema
 Desbloqueie as 70 pistas|Unlock all 70 tracks|Desbloquea las 70 pistas
 Caveira|Skull|Calavera
-• A caveira persegue o carro da frente de qualquer distância. Só o escudo segura.|• The skull chases the car ahead from any distance. Only a shield stops it.|• La calavera persigue al auto de adelante desde cualquier distancia. Solo el escudo la detiene.
+• A caveira persegue o carro da frente de qualquer distância.|• The skull chases the car ahead from any distance.|• La calavera persigue al auto de adelante desde cualquier distancia.
 Copiar relatório|Copy report|Copiar informe
 Copiar relatório de falha|Copy crash report|Copiar informe de fallo
 Usar gráficos mais leves|Use lighter graphics|Usar gráficos más ligeros
 O jogo fechou sozinho|The game closed unexpectedly|El juego se cerró solo
 Seu progresso está salvo. Se acontecer de novo, copie o relatório e envie para quem mantém o jogo: ele diz em que ponto parou.|Your progress is saved. If it happens again, copy the report and send it to the game's developer: it shows where it stopped.|Tu progreso está guardado. Si vuelve a pasar, copia el informe y envíalo a quien mantiene el juego: indica dónde se detuvo.
+• Algo persegue você? Pule quando aparecer PULE! na tela, ou use o escudo.|• Something chasing you? Jump when JUMP! shows on screen, or use a shield.|• ¿Algo te persigue? Salta cuando aparezca ¡SALTA! en pantalla, o usa el escudo.
+PULE!|JUMP!|¡SALTA!
+Escapou!|Dodged!|¡Escapaste!
+%s pulou e escapou|%s jumped and dodged it|%s saltó y escapó
 '''
 R = {}
 for l in T.strip().split('\n'):

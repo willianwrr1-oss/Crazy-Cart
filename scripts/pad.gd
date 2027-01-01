@@ -4,7 +4,7 @@ extends Node
 signal changed                         # conectou, desconectou ou passou a ser usado
 signal captured(bind: String)          # resposta da tela que troca um botão
 signal lost                            # o controle em uso caiu
-const ACTIONS := [["left", "Virar à esquerda"], ["right", "Virar à direita"], ["gas", "Acelerar"], ["brake", "Frear e dar ré"], ["drift", "Derrapar"], ["jump", "Pular"], ["item", "Usar item"], ["cam", "Trocar câmera"], ["pause", "Pausar"]]
+const ACTIONS := [["left", "Virar à esquerda"], ["right", "Virar à direita"], ["gas", "Acelerar"], ["brake", "Frear"], ["drift", "Derrapar"], ["jump", "Pular"], ["item", "Usar item"], ["cam", "Trocar câmera"], ["pause", "Pausar"]]
 const DEFAULT := {left = "a:0:-", right = "a:0:+", gas = "a:5:+", brake = "a:4:+", drift = "b:10", item = "b:0", jump = "b:1", cam = "b:3", pause = "b:6"}
 var active := false                    # último comando veio do controle (e não do toque)
 var device := -1

@@ -280,6 +280,9 @@ func _events() -> void:
 				_snd("acerto", k); _snd("rodar", k, .8); burst(k.pos + Vector3.UP, {n = 9, life = .8, size = .5, c = UI.GOLD, c2 = Color(1, .7, .1, 0), v = 7.0, spread = 75.0, g = -13.0, tex = UI.icon("cifrao")}); if mine: shake = 1.0; vib(120); hud.flash(Color(1, .1, .2, .28)); 
 				if e.by == me and not mine: hud.toast(UI.L("Acertou %s!") % k.name, UI.GREEN)
 			"oil": _snd_at("oleo", e.p); burst(e.p + Vector3.UP * .2, {n = 18, life = .6, size = .28, c = Color("#15151f"), c2 = Color("#2a1b4a"), v = 7.0, spread = 75.0, g = -18.0})
+			"dodge":
+				if mine: hud.toast(UI.L("Escapou!"), UI.GREEN); Audio.play("passa", .8)
+				elif e.by == me: hud.toast(UI.L("%s pulou e escapou") % k.name, UI.RED)
 			"block": _snd("bloqueio", k); if mine: hud.toast(UI.L("Defendido!"), UI.CYAN)
 			"zap": _snd("encolhe", k, .6); burst(k.pos + Vector3.UP, {n = 12, life = .3, size = .4, c = Color("#fff27a"), v = 5.0, spread = 180.0, add = true}); if mine: shake = .8; vib(80)
 			"boom": boom(e.p, e.r); var ds: float = e.p.distance_to(me.pos); Audio.play("explosao", clampf(1.0 - ds / 90.0, .05, 1)); shake = maxf(shake, clampf(1.4 - ds / 30.0, 0, 1.4))

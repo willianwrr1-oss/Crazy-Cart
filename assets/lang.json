@@ -1635,9 +1635,9 @@
 "Accelerate",
 "Acelerar"
 ],
-"Frear e dar ré": [
-"Brake and reverse",
-"Frenar y retroceder"
+"Frear": [
+"Brake",
+"Frenar"
 ],
 "Derrapar": [
 "Drift",
@@ -1979,9 +1979,9 @@
 "Skull",
 "Calavera"
 ],
-"• A caveira persegue o carro da frente de qualquer distância. Só o escudo segura.": [
-"• The skull chases the car ahead from any distance. Only a shield stops it.",
-"• La calavera persigue al auto de adelante desde cualquier distancia. Solo el escudo la detiene."
+"• A caveira persegue o carro da frente de qualquer distância.": [
+"• The skull chases the car ahead from any distance.",
+"• La calavera persigue al auto de adelante desde cualquier distancia."
 ],
 "Copiar relatório": [
 "Copy report",
@@ -2002,5 +2002,21 @@
 "Seu progresso está salvo. Se acontecer de novo, copie o relatório e envie para quem mantém o jogo: ele diz em que ponto parou.": [
 "Your progress is saved. If it happens again, copy the report and send it to the game's developer: it shows where it stopped.",
 "Tu progreso está guardado. Si vuelve a pasar, copia el informe y envíalo a quien mantiene el juego: indica dónde se detuvo."
+],
+"• Algo persegue você? Pule quando aparecer PULE! na tela, ou use o escudo.": [
+"• Something chasing you? Jump when JUMP! shows on screen, or use a shield.",
+"• ¿Algo te persigue? Salta cuando aparezca ¡SALTA! en pantalla, o usa el escudo."
+],
+"PULE!": [
+"JUMP!",
+"¡SALTA!"
+],
+"Escapou!": [
+"Dodged!",
+"¡Escapaste!"
+],
+"%s pulou e escapou": [
+"%s jumped and dodged it",
+"%s saltó y escapó"
 ]
 }

@@ -29,9 +29,9 @@ var _safe := Vector4.ZERO        # esquerda, topo, direita, base
 var _tilt := 0.0
 var _item_press := 0.0
 var _flash := Color.TRANSPARENT
-var _rev := 0.0                   # há quanto tempo a ré está acionada
-var _rev_lock := false           # comando preso: só volta a valer depois de solto
-const REV_MAX := 5.0
+var _brk := 0.0                   # há quanto tempo o freio está apertado
+var _brk_lock := true            # sinal que já vem ligado, ou que não solta, é ignorado até soltar
+const BRK_MAX := 2.5
 var preview := false             # usado pela tela de posição dos botões
 
 static func default_zones(sz: Vector2, s: Vector4, k: float) -> Dictionary:
@@ -120,14 +120,15 @@ func read_input(dt: float) -> void:
 		if Pad.just("pause"): pause_pressed.emit(); return
 		if Pad.just("cam"):
 			var c := (int(Store.opt("cam")) + 1) % 4; Store.put("cam", c); toast(UI.L("Câmera") + ": " + UI.L(["Perto", "Normal", "Longe", "Capô"][c]), UI.CYAN)
-	# a ré só existe com o botão apertado; se o comando ficar preso, ela é cortada
-	if not brake: _rev = 0.0; _rev_lock = false
-	elif k and k.speed() < 1.0 and race.sim.time > 0.0:
-		_rev += dt
-		if _rev > REV_MAX:
-			_rev_lock = true
+	# o freio vale só enquanto o botão está apertado; comando preso não segura o carro
+	if not brake: _brk = 0.0; _brk_lock = false
+	else:
+		if race.sim.time < 0.0: _brk_lock = true
+		_brk += dt
+		if _brk > BRK_MAX:
+			_brk_lock = true
 			for i in _touch.keys(): if _touch[i] == "brake": _touch.erase(i)
-	if _rev_lock: brake = false; brake_v = 0.0
+	if _brk_lock: brake = false; brake_v = 0.0
 	if Store.opt("auto_pad" if Pad.active else "auto") and not brake and race.sim.time >= 0.0: gas = true; gas_v = 1.0
 
 func banner(t: String, c := Color.WHITE, secs := 1.2, sz := 92) -> void:
@@ -225,6 +226,9 @@ func _info() -> void:
 	for s in sim.shots:
 		if (s.kind in ["melao_amarelo", "caveira"] and s.tg == k.id) or (s.kind == "melao_azul" and k.place == 1):
 			var ds: float = (s.pos - k.pos).length()
+			if sim.eta(s, k) < .6 and not k.air:   # hora de pular
+				_txt(UI.L("PULE!"), Vector2(cx, size.y * .42), 74, UI.CYAN, UI.slant(), HORIZONTAL_ALIGNMENT_CENTER, 18)
+				if _zones.has("jump") and not Pad.active: draw_arc(_zones.jump[0], _zones.jump[1] + 10.0, 0, TAU, 48, UI.GOLD, 9.0, true)
 			if ds < 90.0 and fmod(_t, maxf(.14, ds / 160.0)) < .1: draw_texture_rect(_icons[s.kind], Rect2(cx - 38, by - 176, 76, 76), false); _txt("!", Vector2(cx + 52, by - 118), 56, UI.RED, UI.font_b)
 	var rem: float = sim.laps * sim.track.length - k.prog
 	if rem < 260.0 and not k.done: _slab(Rect2(cx - 96, y + 48, 184, 32), UI.RED); _txt(UI.L("CHEGADA") + "  %d m" % rem, Vector2(cx, y + 73), 24, Color.WHITE, UI.font_b, HORIZONTAL_ALIGNMENT_CENTER, 0)
