@@ -3,7 +3,7 @@ class_name Kart
 ## Estado de um competidor. SAVE lista tudo o que vai para o salvamento da corrida.
 const SAVE := ["id", "human", "name", "car", "look", "tyre", "parts", "style", "skill", "pos", "yaw", "vel", "vy", "air", "pid", "idx", "s", "prog", "lap", "place", "done", "done_t", "lap_t", "best",
 	"steer", "drift", "drift_t", "slide", "boost_t", "boost_k", "spin_t", "spin_a", "inv_t", "shrink_t", "shield_t", "magnet_t", "draft_t", "coins", "item", "item_n", "roul_t", "roul_i", "use_t", "stuck_t", "wrong_t",
-	"off", "over", "hits", "taken", "minis", "top", "offset", "cut_lap", "want_cut", "hold_t", "start_q"]
+	"off", "over", "hits", "taken", "minis", "top", "offset", "cut_lap", "want_cut", "hold_t", "start_q", "jump_t"]
 var id := 0
 var human := false
 var name := ""
@@ -66,6 +66,8 @@ var in_steer := 0.0
 var in_gas := 0.0
 var in_brake := 0.0
 var in_drift := false
+var jump_t := 0.0          # espera até poder pular de novo
+var jump_q := 0.0          # pedido de pulo ainda válido (apertou um pouco antes de tocar o chão)
 # só para o desenho
 var ppos := Vector3.ZERO
 var pyaw := 0.0

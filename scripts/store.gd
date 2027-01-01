@@ -19,7 +19,7 @@ static func fresh() -> Dictionary:
 	}
 static func defaults() -> Dictionary:
 	return {gfx = 2, shadow = 2, fx = true, fps = 60, scale = 100, vol = 90, music = 65, sfx = 90, motor = 70, m_music = false, m_sfx = false, m_motor = false,
-		pads = {}, dead = 15, auto_pad = false, steer = 0, sens = 100, invert = false, auto = true, size = 100, pos = {}, diff = 1, grow = 0, assist = true, vib = true, cam = 1, shake = true, lang = "pt", fpsview = false}
+		pads = {}, dead = 15, auto_pad = true, pad15 = false, steer = 0, sens = 100, invert = false, auto = true, size = 100, pos = {}, diff = 1, grow = 0, assist = true, vib = true, cam = 1, shake = true, lang = "pt", fpsview = false}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -28,6 +28,7 @@ func _ready() -> void:
 		l = _read(BACK)
 		if l != null: recovered = true
 	if l != null: _merge(d, l)
+	if not d.set.pad15: d.set.pad15 = true; d.set.auto_pad = true   # 1.5.0: soltar o freio volta a acelerar também no controle
 	apply()
 func _merge(base: Dictionary, over: Dictionary) -> void:
 	for k in over:

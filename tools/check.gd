@@ -155,6 +155,7 @@ func _rules() -> void:
 	ok(hits == 2 and w.oils.is_empty(), "óleo derruba dois carros e some"); ok(Data.item_id("banana") == "oleo", "banana de corrida salva vira óleo")
 	var rel := Updater.parse_release({tag_name = "v1.2.0-29712345", assets = [{name = "Crazy-Cart.apk", browser_download_url = "https://x/a.apk"}]}); ok(rel.code == 29712345 and rel.url != "" and rel.name == "v1.2.0", "leitura da Release")
 	await _pad()
+	await _jump_and_reverse()
 	# telas em todos os idiomas, sem erro
 	for lg in ["pt", "en", "es"]:
 		Store.d.set.lang = lg
@@ -178,3 +179,37 @@ func _tracks() -> void:
 			for k in s.karts: maxd = maxf(maxd, absf(k.pos.y - t.ground(k.pos, k.pid, k.idx)))
 		var o := s.karts.duplicate(); o.sort_custom(func(x, y): return x.place < y.place); var laps_ok := range(10).all(func(q): return laps.get(q, 0) == info.laps - 1)
 		ok(s.finished == 10 and laps_ok and o[9].done_t < 260.0 and o[0].done_t > 95.0, "%2d %-22s %.0f a %.0f s, volta %.1f, muros %d, resgates %d, acertos %d, atalhos %d, salto %.1f m" % [i + 1, info.name, o[0].done_t, o[9].done_t, o[0].best, c.get("wall", 0), c.get("reset", 0), c.get("hit", 0), s.karts.filter(func(k): return k.want_cut).size(), maxd])
+
+## Pulo sobre óleo, obstáculo e melão; ré solta junto com o botão e nunca fica presa.
+func _jump_and_reverse() -> void:
+	for what in ["óleo", "obstáculo", "melão"]:
+		var res := []
+		for jump in [false, true]:
+			var w := Sim.new(); w.setup(Track.make(0), Race.grid({mode = "quick", track = 0, laps = 4, diff = 0, tier = 0.0}), 4, 0, 3); w.time = 5.0; w.assist = false
+			var me := w.human(); var P := w.track.main; w.karts = [me] as Array[Kart]; w.track = w.track; var i := 12
+			me.id = 0; me.idx = i; me.pos = P.at(i, 0.0); me.pos.y = w.track.ground(me.pos, 0, i); me.yaw = P.yaw(i); me.vel = me.fwd() * 24.0; me.inv_t = 0.0; me.air = false; me.vy = 0.0
+			w.track.boxes = []; w.box_t.clear(); w.track.obst = []; w.obst_t.clear(); w.track.movers = []; w.track.pads = []
+			var spot: Vector3 = me.pos + me.fwd() * 9.0; spot.y = w.track.ground(spot, 0, i + 4); var smash := false
+			if what == "óleo": w.oils.append({pos = spot, by = 0, age = 2.0, id = 1})
+			elif what == "obstáculo": w.track.obst = [{pos = spot, r = .95, model = "", yaw = 0.0, i = i + int(9.0 / Track.DS), l = 0.0}]; w.obst_t.append(0.0)
+			else: w.shots.append({kind = "melao_verde", pos = spot, vel = -me.fwd() * 8.0, vy = 0.0, by = 0, life = 9.0, pid = 0, idx = i + 4, tg = -1, b = 0, id = 5, age = 2.0})
+			if jump: w.jump(me)
+			for q in 50:
+				me.in_gas = 1.0; w.step()
+				for e in w.events: if e.t == "smash": smash = true
+				w.events.clear()
+			res.append(me.taken > 0 or smash)
+		ok(res == [true, false], "pular evita %s (%s)" % [what, res])
+	var old: Dictionary = Store.d.set.duplicate(true); Store.d.set.auto = true; Store.d.set.steer = 0
+	var r := Race.new(); r.setup({mode = "quick", track = 0, laps = 3, diff = 0, tier = 0.0}); m.add_child(r); r.set_process(false); await frames(2); var h := r.hud; var me := r.me
+	var run := func(t: float):
+		for q in int(t * 60): r.time += 1.0 / 60; h.read_input(1.0 / 60); me.in_steer = 0.0; me.in_gas = h.gas_v; me.in_brake = h.brake_v; me.in_drift = false; r._assist(); r.sim.step(); r.sim.events.clear()
+	var touch := func(i: int, z: String, on: bool): var e := InputEventScreenTouch.new(); e.index = i; e.pressed = on; e.position = h._zones[z][0]; h._input(e)
+	while r.sim.time < 4.0: run.call(.1)
+	touch.call(0, "brake", true); run.call(4.0); ok(me.speed() < -4.0, "ré com o botão apertado (%.1f m/s)" % me.speed())
+	touch.call(0, "brake", false); run.call(1.2); ok(me.speed() > 5.0, "soltou: volta a acelerar (%.1f m/s)" % me.speed())
+	touch.call(0, "brake", true); run.call(4.0); h.notification(Node.NOTIFICATION_APPLICATION_PAUSED); run.call(1.2); ok(me.speed() > 5.0, "sair do jogo solta a ré (%.1f m/s)" % me.speed())
+	touch.call(0, "brake", true); run.call(12.0); ok(me.speed() > 5.0, "ré presa é cortada sozinha (%.1f m/s)" % me.speed())
+	touch.call(1, "brake", true); run.call(4.0); ok(me.speed() < -4.0, "depois do corte o botão volta a funcionar (%.1f m/s)" % me.speed()); touch.call(1, "brake", false)
+	run.call(2.0); me.air = false; touch.call(0, "jump", true); run.call(.15); ok(me.air and r.sim.height(me) > .5, "botão de pular tira o carro do chão (%.2f m)" % r.sim.height(me)); touch.call(0, "jump", false)
+	r.queue_free(); await frames(2); Store.d.set = old

@@ -1643,6 +1643,18 @@
 "Drift",
 "Derrapar"
 ],
+"Pular": [
+"Jump",
+"Saltar"
+],
+"• Pule para passar por cima de óleo, obstáculos e melões no chão.": [
+"• Jump over oil, obstacles and melons on the ground.",
+"• Salta por encima del aceite, los obstáculos y los melones del suelo."
+],
+"Não deu para desviar? Pule pouco antes do óleo ou do obstáculo.": [
+"No room to dodge? Jump just before the oil or obstacle.",
+"¿No hay espacio para esquivar? Salta justo antes del aceite o del obstáculo."
+],
 "Usar item": [
 "Use item",
 "Usar objeto"

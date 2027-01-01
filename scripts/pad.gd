@@ -4,8 +4,8 @@ extends Node
 signal changed                         # conectou, desconectou ou passou a ser usado
 signal captured(bind: String)          # resposta da tela que troca um botão
 signal lost                            # o controle em uso caiu
-const ACTIONS := [["left", "Virar à esquerda"], ["right", "Virar à direita"], ["gas", "Acelerar"], ["brake", "Frear e dar ré"], ["drift", "Derrapar"], ["item", "Usar item"], ["cam", "Trocar câmera"], ["pause", "Pausar"]]
-const DEFAULT := {left = "a:0:-", right = "a:0:+", gas = "a:5:+", brake = "a:4:+", drift = "b:10", item = "b:0", cam = "b:3", pause = "b:6"}
+const ACTIONS := [["left", "Virar à esquerda"], ["right", "Virar à direita"], ["gas", "Acelerar"], ["brake", "Frear e dar ré"], ["drift", "Derrapar"], ["jump", "Pular"], ["item", "Usar item"], ["cam", "Trocar câmera"], ["pause", "Pausar"]]
+const DEFAULT := {left = "a:0:-", right = "a:0:+", gas = "a:5:+", brake = "a:4:+", drift = "b:10", item = "b:0", jump = "b:1", cam = "b:3", pause = "b:6"}
 var active := false                    # último comando veio do controle (e não do toque)
 var device := -1
 var main: Node                         # tela principal, para a navegação
@@ -46,7 +46,10 @@ func _notification(w: int) -> void: if w in [NOTIFICATION_APPLICATION_PAUSED, NO
 
 # ---------------------------------------------------------------- botões configurados
 func binds() -> Dictionary:
-	var m := DEFAULT.duplicate(); var s: Dictionary = Store.opt("pads"); if s.has(pad_id()): m.merge(s[pad_id()], true)
+	var m := DEFAULT.duplicate(); var s: Dictionary = Store.opt("pads"); if s.has(pad_id()):
+		var own: Dictionary = s[pad_id()]; m.merge(own, true)
+		# configuração feita antes de existir o pulo: usa um botão que esteja livre
+		if not own.has("jump"): for b in ["b:1", "b:2", "b:9", "b:7", "b:8"]: if not b in own.values(): m.jump = b; break
 	return m
 ## Grava o comando; se já era de outra ação, as duas trocam.
 func bind(action: String, v: String) -> String:

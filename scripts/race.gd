@@ -66,7 +66,7 @@ func _ready() -> void:
 	cam.far = 1700.0; cam.near = .12; add_child(cam); cam.current = true
 	_skid_mesh(); add_child(layer)
 	speed_lines = ColorRect.new(); speed_lines.set_anchors_preset(Control.PRESET_FULL_RECT); speed_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/speed.gdshader"); speed_lines.material = sm; layer.add_child(speed_lines)
-	hud = Hud.new(); hud.race = self; hud.k = me; layer.add_child(hud); hud.pause_pressed.connect(pause); hud.item_pressed.connect(func(): if not paused: sim.use_item(me))
+	hud = Hud.new(); hud.race = self; hud.k = me; layer.add_child(hud); hud.pause_pressed.connect(pause); hud.item_pressed.connect(func(): if not paused: sim.use_item(me)); hud.jump_pressed.connect(func(): if not paused: sim.jump(me))
 	if fx and track.theme.get("rain", false): rain = Fx.emitter({n = 260, life = .55, size = .055, c = Color(.8, .9, 1, .55), v = 24.0, spread = 3.0, g = -30.0, dir = Vector3(.1, -1, 0), box = Vector3(16, 1, 16)}); add_child(rain); rain.emitting = true
 	if fx and track.info.theme == "neve": rain = Fx.emitter({n = 170, life = 3.0, size = .10, c = Color(1, 1, 1, .9), c2 = Color(1, 1, 1, .7), v = 3.0, spread = 25.0, g = -1.5, dir = Vector3(.3, -1, 0), box = Vector3(22, 2, 22)}); add_child(rain); rain.emitting = true
 	if fx and track.info.theme == "vulcao": rain = Fx.emitter({n = 70, life = 3.0, size = .12, c = Color(1, .6, .15, 1), c2 = Color(1, .2, 0, 0), v = 3.0, spread = 50.0, g = .8, add = true, box = Vector3(22, 3, 22)}); add_child(rain); rain.emitting = true

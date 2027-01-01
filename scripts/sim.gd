@@ -5,6 +5,7 @@ class_name Sim
 const KMH := 4.2          # m/s do jogo para km/h do painel
 const DT := 1.0 / 60.0
 const GRAV := 27.0
+const JUMP := 8.6         # sobe cerca de 1,35 m
 const RAD := 1.15         # raio de batida entre carros
 const COUNT := 3.6        # contagem da largada
 var track: Track
@@ -85,6 +86,10 @@ func step() -> void:
 func boost(k: Kart, t: float, f: float) -> void:
 	k.boost_t = maxf(k.boost_t, t * float(k.st.boost)); k.boost_k = maxf(k.boost_k if k.boost_t > .05 else 1.0, f)
 
+## Pulo simples: altura fixa, sem carregar. Passa por cima de óleo, obstáculos baixos e melões rasteiros.
+func jump(k: Kart) -> void: if time >= 0.0 and not k.done: k.jump_q = .16
+func height(k: Kart) -> float: return k.pos.y - track.ground(k.pos, k.pid, k.idx) if k.air else 0.0
+
 func _move(k: Kart) -> void:
 	for n in ["boost_t", "inv_t", "shrink_t", "shield_t", "magnet_t", "use_t"]: if k.get(n) > 0.0: k.set(n, maxf(0.0, k.get(n) - DT))
 	if k.boost_t <= 0.0: k.boost_k = 1.0
@@ -144,6 +149,7 @@ func _move(k: Kart) -> void:
 		if vf < top: vf = minf(top, vf + 62.0 * DT)
 	elif gas > 0.0 and vf < top: vf += acc * gas * maxf(.05, 1.0 - pow(maxf(vf, 0.0) / top, 2.4)) * DT
 	if vf > top: vf = maxf(top, vf - (26.0 if k.off else 13.0) * DT)
+	if gas > 0.0 and k.in_brake <= 0.0 and vf < 0.0: vf = minf(0.0, vf + 18.0 * DT)   # soltou a ré: sai dela na hora
 	if k.in_brake > 0.0 and not spinning:
 		if vf > .5: vf = maxf(0.0, vf - (20.0 + float(k.st.brake) * 2.4) * minf(1.0, grip) * k.in_brake * DT)
 		elif gas <= 0.0: vf = maxf(-9.0, vf - 14.0 * DT)
@@ -163,6 +169,10 @@ func _move(k: Kart) -> void:
 	else:
 		yr *= k.steer
 		if k.in_drift and absf(k.steer) > .25 and vf > 13.0 and not k.air and not spinning: k.drift = int(signf(k.steer)); k.drift_t = 0.0; k.vy = 2.2; k.air = true; ev("drift", k)
+	k.jump_t = maxf(0.0, k.jump_t - DT)
+	if k.jump_q > 0.0:
+		k.jump_q -= DT
+		if not k.air and not spinning and k.jump_t <= 0.0: k.jump_q = 0.0; k.jump_t = .9; k.vy = JUMP + clampf(k.vy, 0.0, 4.0) * .5; k.air = true; ev("jump", k)
 	if spinning: yr *= .2
 	if k.air: yr *= .55
 	k.yaw -= yr * DT
@@ -306,20 +316,20 @@ func _things() -> void:
 				for i in _coin_b[key]:
 					if coin_t[i] <= 0.0 and track.coins[i].distance_squared_to(k.pos + Vector3.UP * .7) < mag * mag:
 						coin_t[i] = 11.0; k.coins += 1; ev("coin", k, {i = i})
-		if k.air and k.pos.y > track.ground(k.pos, k.pid, k.idx) + 1.0: continue
+		var up := height(k)
 		for p in track.pads:
-			if int(p.get("cut", 0)) == k.pid and absi(k.idx - int(p.i)) <= 1 and absf(track.path(k.pid).lat(k.pos, k.idx) - float(p.l)) < 2.3 and k.boost_t < .75:
+			if up <= 1.0 and int(p.get("cut", 0)) == k.pid and absi(k.idx - int(p.i)) <= 1 and absf(track.path(k.pid).lat(k.pos, k.idx) - float(p.l)) < 2.3 and k.boost_t < .75:
 				boost(k, .95, 1.24); ev("pad", k)
 		if k.pid == 0:
 			for i in obst_t.size():
 				var o: Dictionary = track.obst[i]
-				if obst_t[i] > 0.0 or absi(int(o.i) - k.idx) > 4: continue
+				if up > .55 or obst_t[i] > 0.0 or absi(int(o.i) - k.idx) > 4: continue
 				var d: Vector3 = o.pos - k.pos; d.y = 0
 				if d.length() < float(o.r) + .95:
 					obst_t[i] = 9.0; ev("smash", k, {i = i})
 					if k.shield_t <= 0.0 and k.boost_k < 1.35: k.vel *= .52
 			for m in track.movers:
-				if absi(int(m.i) - k.idx) > 5: continue
+				if up > 1.0 or absi(int(m.i) - k.idx) > 5: continue
 				var d: Vector3 = track.mover_pos(m, time) - k.pos; d.y = 0
 				if d.length() < float(m.r) + .9: hit(k, "spin")
 	for b in range(oils.size() - 1, -1, -1):
@@ -415,6 +425,7 @@ func _shot(s: Dictionary) -> bool:
 	if s.b > 5 or s.life <= 0.0: ev("gone", null, {p = s.pos, m = s.kind}); return true
 	for k in karts:
 		if k.id == s.by and s.age < .6: continue
+		if k.air and k.pos.y - s.pos.y > .2: continue   # pulou por cima
 		var d := k.pos - s.pos as Vector3; d.y *= .5
 		if d.length() < 1.75: hit(k, "melon", karts[s.by]); ev("gone", null, {p = s.pos, m = s.kind}); return true
 	return false
@@ -453,7 +464,9 @@ func _think(k: Kart) -> void:
 			if int(p.get("cut", 0)) == 0 and int(p.i) > i and int(p.i) - i < 26 and k.skill > .93: want = lerpf(want, p.l, .8)
 		for oi in track.obst.size():
 			var o: Dictionary = track.obst[oi]; var da := int(o.i) - i
-			if da > 0 and da < 9 + int(v * .5) and obst_t[oi] < 1.0 and absf(float(o.l) - want) < 2.6: want = float(o.l) + (2.9 if float(o.l) < 0.0 else -2.9)
+			if da > 0 and da < 9 + int(v * .5) and obst_t[oi] < 1.0:
+				if absf(float(o.l) - want) < 2.6: want = float(o.l) + (2.9 if float(o.l) < 0.0 else -2.9)
+				_ai_jump(k, da * Track.DS, float(o.l) - lat, v)
 		for m in track.movers:
 			var da := int(m.i) - i
 			if da > 0 and da < 9 + int(v * .5):
@@ -464,6 +477,7 @@ func _think(k: Kart) -> void:
 		if a > 1.0 and a < 8.0 + v * .7 * k.skill and absf(d.y) < 4.0:
 			var bl := lat + d.dot(P.right[i])
 			if absf(bl - want) < 2.0: want = bl + (2.3 if bl < want else -2.3)
+			_ai_jump(k, a, bl - lat, v)
 	for o in karts:
 		if o == k: continue
 		var d := o.pos - k.pos; var a := d.dot(P.tan[i])
@@ -494,6 +508,10 @@ func _think(k: Kart) -> void:
 	else: k.in_drift = absf(turn) > .009 and signf(turn) == float(k.drift) and absf(err) < .6 and absf(lat) < P.half[i] - .8
 	# itens
 	if k.item != "" and k.use_t <= 0.0 and time > 6.0 and not k.done: _ai_item(k, atk, turn)
+
+## Os rivais também pulam o que não deu para desviar; quanto mais difícil, mais vezes acertam.
+func _ai_jump(k: Kart, a: float, side: float, v: float) -> void:
+	if not k.air and k.jump_t <= 0.0 and v > 9.0 and absf(side) < 1.7 and a > 1.5 + v * .08 and a < 1.5 + v * .26 and rng.randf() < .012 + .022 * diff: k.jump_q = .05
 
 func _ai_item(k: Kart, atk: float, turn: float) -> void:
 	var go := false; var ahead: Kart = null; var behind: Kart = null

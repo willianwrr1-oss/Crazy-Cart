@@ -3,6 +3,7 @@ class_name Hud
 ## Painel da corrida: posição, volta, tempo, item, mini mapa, avisos e controles de toque.
 signal pause_pressed
 signal item_pressed
+signal jump_pressed
 var race
 var k: Kart
 var steer := 0.0
@@ -28,12 +29,15 @@ var _safe := Vector4.ZERO        # esquerda, topo, direita, base
 var _tilt := 0.0
 var _item_press := 0.0
 var _flash := Color.TRANSPARENT
+var _rev := 0.0                   # há quanto tempo a ré está acionada
+var _rev_lock := false           # comando preso: só volta a valer depois de solto
+const REV_MAX := 5.0
 var preview := false             # usado pela tela de posição dos botões
 
 static func default_zones(sz: Vector2, s: Vector4, k: float) -> Dictionary:
 	var L := s.x; var R := sz.x - s.z; var B := sz.y - s.w
-	var auto: bool = Store.opt("auto"); var right := {gas = [Vector2(R - 92 * k, B - 98 * k), 74 * k], drift = [Vector2(R - 252 * k, B - 84 * k), 66 * k], brake = [Vector2(R - 392 * k, B - 66 * k), 48 * k], item = [Vector2(R - 150 * k, B - 256 * k), 68 * k]}
-	if auto: right.drift = [Vector2(R - 96 * k, B - 100 * k), 78 * k]; right.brake = [Vector2(R - 252 * k, B - 72 * k), 54 * k]; right.item = [Vector2(R - 130 * k, B - 270 * k), 72 * k]
+	var auto: bool = Store.opt("auto"); var right := {gas = [Vector2(R - 92 * k, B - 98 * k), 74 * k], drift = [Vector2(R - 252 * k, B - 84 * k), 66 * k], brake = [Vector2(R - 392 * k, B - 66 * k), 48 * k], jump = [Vector2(R - 304 * k, B - 214 * k), 54 * k], item = [Vector2(R - 150 * k, B - 256 * k), 68 * k]}
+	if auto: right.drift = [Vector2(R - 96 * k, B - 100 * k), 78 * k]; right.brake = [Vector2(R - 252 * k, B - 72 * k), 54 * k]; right.item = [Vector2(R - 130 * k, B - 270 * k), 72 * k]; right.jump = [Vector2(R - 284 * k, B - 204 * k), 58 * k]
 	right.merge({left = [Vector2(L + 92 * k, B - 98 * k), 74 * k], right = [Vector2(L + 262 * k, B - 98 * k), 74 * k]}); return right
 
 func _ready() -> void:
@@ -66,11 +70,16 @@ func _input(e: InputEvent) -> void:
 			# segundo dedo não vira clique de mouse: a pausa também é lida aqui
 			var pb := get_node_or_null("pause") as Control
 			if pb and Rect2(pb.position, pb.size).grow(10).has_point(e.position): pause_pressed.emit(); return
-			for n in ["item", "brake", "drift", "gas", "left", "right"]:
-				if visible_zone(n) and e.position.distance_to(_zones[n][0]) < _zones[n][1] * 1.28:
-					_touch[e.index] = n
-					if n == "item": item_pressed.emit(); _item_press = .2
-					break
+			var best := ""; var bd := 1.28   # botões vizinhos: vale o mais perto do dedo
+			for n in ["item", "jump", "brake", "drift", "gas", "left", "right"]:
+				var q: float = e.position.distance_to(_zones[n][0]) / _zones[n][1]
+				if visible_zone(n) and q < bd: bd = q; best = n
+			_touch.erase(e.index)
+			if best != "":
+				for i in _touch.keys(): if _touch[i] == best: _touch.erase(i)   # toque antigo que não avisou que soltou
+				_touch[e.index] = best
+				if best == "item": item_pressed.emit(); _item_press = .2
+				elif best == "jump": jump_pressed.emit()
 			if mode() == 1 and not _touch.has(e.index) and e.position.x < size.x * .45 and e.position.y > size.y * .30: _touch[e.index] = "stick"; set_meta("sx", e.position.x); set_meta("sp", e.position); set_meta("cur", e.position.x)
 		else: _touch.erase(e.index)
 	elif e is InputEventScreenDrag:
@@ -81,6 +90,10 @@ func _input(e: InputEvent) -> void:
 				if visible_zone(q) and e.position.distance_to(_zones[q][0]) < _zones[q][1] * 1.2: _touch[e.index] = q
 func held(n: String) -> bool: return n in _touch.values()
 func release_all() -> void: _touch.clear()
+## Saiu do jogo ou voltou da pausa: nenhum botão continua apertado.
+func _notification(w: int) -> void: if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_UNPAUSED, NOTIFICATION_PAUSED]: release_all()
+## Teclado só no computador: no celular, uma tecla perdida ficaria apertada para sempre.
+func _key(a: Key, b: Key) -> bool: return not OS.has_feature("mobile") and (Input.is_key_pressed(a) or Input.is_key_pressed(b))
 
 func read_input(dt: float) -> void:
 	var s := 0.0; var sens: float = float(Store.opt("sens")) / 100.0
@@ -94,18 +107,27 @@ func read_input(dt: float) -> void:
 			_tilt = lerpf(_tilt, clampf(g.x / 9.8 * 2.7 * sens, -1, 1), 1.0 - exp(-14.0 * dt)); s = _tilt if absf(_tilt) > .05 else 0.0
 	if Store.opt("invert"): s = -s
 	if Pad.active: s = clampf(Pad.steer() * maxf(.6, sens), -1, 1) * (-1.0 if Store.opt("invert") else 1.0)
-	var key := float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
+	var key := float(_key(KEY_RIGHT, KEY_D)) - float(_key(KEY_LEFT, KEY_A))
 	if key != 0.0: s = key
-	steer = s; drift = held("drift") or Input.is_key_pressed(KEY_SHIFT) or (Pad.active and Pad.held("drift"))
-	brake = held("brake") or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
-	gas = held("gas") or held("drift") or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+	steer = s; drift = held("drift") or _key(KEY_SHIFT, KEY_SHIFT) or (Pad.active and Pad.held("drift"))
+	brake = held("brake") or _key(KEY_DOWN, KEY_S)
+	gas = held("gas") or held("drift") or _key(KEY_UP, KEY_W)
 	gas_v = 1.0 if gas else 0.0; brake_v = 1.0 if brake else 0.0
 	if Pad.active:
-		gas_v = maxf(gas_v, Pad.strength("gas")); brake_v = maxf(brake_v, Pad.strength("brake")); gas = gas_v > .1; brake = brake_v > .1
+		gas_v = maxf(gas_v, Pad.strength("gas")); brake_v = maxf(brake_v, Pad.strength("brake")); gas = gas_v > .1; brake = brake_v > .2; brake_v = brake_v if brake else 0.0   # gatilho com folga não freia sozinho
 		if Pad.just("item"): item_pressed.emit(); _item_press = .2
+		if Pad.just("jump"): jump_pressed.emit()
 		if Pad.just("pause"): pause_pressed.emit(); return
 		if Pad.just("cam"):
 			var c := (int(Store.opt("cam")) + 1) % 4; Store.put("cam", c); toast(UI.L("Câmera") + ": " + UI.L(["Perto", "Normal", "Longe", "Capô"][c]), UI.CYAN)
+	# a ré só existe com o botão apertado; se o comando ficar preso, ela é cortada
+	if not brake: _rev = 0.0; _rev_lock = false
+	elif k and k.speed() < 1.0 and race.sim.time > 0.0:
+		_rev += dt
+		if _rev > REV_MAX:
+			_rev_lock = true
+			for i in _touch.keys(): if _touch[i] == "brake": _touch.erase(i)
+	if _rev_lock: brake = false; brake_v = 0.0
 	if Store.opt("auto_pad" if Pad.active else "auto") and not brake and race.sim.time >= 0.0: gas = true; gas_v = 1.0
 
 func banner(t: String, c := Color.WHITE, secs := 1.2, sz := 92) -> void:
@@ -147,7 +169,7 @@ func _draw() -> void:
 		elif visible_zone("left"): _btn("left", "left", UI.INK, held("left")); _btn("right", "right", UI.INK, held("right"))
 		var touch := preview or not Pad.active
 		if touch and visible_zone("gas"): _btn("gas", "gas", UI.GREEN, held("gas"))
-		if touch: _btn("drift", "drift", Color("#7a2cf0"), held("drift")); _btn("brake", "brake", UI.RED, held("brake"))
+		if touch: _btn("drift", "drift", Color("#7a2cf0"), held("drift")); _btn("brake", "brake", UI.RED, held("brake")); _btn("jump", "jump", Color("#0a9fd8"), held("jump"))
 		if touch and mode() == 1 and held("stick"):
 			var sp: Vector2 = get_meta("sp"); draw_line(sp - Vector2(95, 0), sp + Vector2(95, 0), Color(1, 1, 1, .35), 10, true); draw_circle(Vector2(clampf(float(get_meta("cur")), sp.x - 95, sp.x + 95), sp.y), 40, Color(1, 1, 1, .55))
 		elif mode() == 1 and preview: _txt(UI.L("Arraste deste lado para virar"), Vector2(_safe.x + 40, size.y - 90), 24)
@@ -161,6 +183,7 @@ func _draw() -> void:
 ## Com o controle em uso, os botões de toque somem e o item mostra qual botão usar.
 func _pad_hint() -> void:
 	var z: Array = _zones.item; _txt(Pad.label(Pad.binds().item), z[0] + Vector2(0, z[1] + 30), 24, Color.WHITE, UI.font_b, HORIZONTAL_ALIGNMENT_CENTER)
+	z = _zones.jump; _txt("%s: %s" % [UI.L("Pular"), Pad.label(Pad.binds().jump)], z[0] + Vector2(0, 10), 22, Color(1, 1, 1, .85), UI.font_b, HORIZONTAL_ALIGNMENT_CENTER)
 	if race.sim.time < 0.0: _txt("%s: %s     %s: %s" % [UI.L("Acelerar"), Pad.label(Pad.binds().gas), UI.L("Derrapar"), Pad.label(Pad.binds().drift)], Vector2(size.x * .5, size.y - _safe.w - 110), 26, Color.WHITE, UI.font_h, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _info() -> void:
