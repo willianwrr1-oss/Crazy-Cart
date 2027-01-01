@@ -35,7 +35,7 @@ var rain: CPUParticles3D
 var _last_lap := false
 
 func setup(c: Dictionary, saved := {}) -> void:
-	cfg = c; track = Track.make(cfg.track); fx = Store.opt("fx")
+	cfg = c; track = Track.make(cfg.track, cfg.get("sky", {})); fx = Store.opt("fx")
 	if saved.is_empty(): sim.setup(track, grid(cfg), cfg.laps, cfg.diff, int(Time.get_unix_time_from_system()) % 100000)
 	else: sim.restore(track, saved)
 	sim.assist = Store.opt("assist"); me = sim.human()
@@ -47,9 +47,9 @@ static func grid(c: Dictionary) -> Array:
 	for q in 9:
 		var r: Dictionary = Data.RIVALS[q]; var k := Kart.new(); k.name = str(d.names[q]); k.style = {bold = r.bold, atk = r.atk, curve = r.curve}; k.skill = [.875, .925, .97, 1.0][df] + rng.randf_range(-.012, .012) + r.curve * .008
 		# carro e peças dos rivais acompanham o campeonato
-		var cars := Data.CARS.map(func(x): return x.id); var home := cars.find(r.car); k.car = r.car if home <= 1 + int(tier * .85) else cars[mini(home, int(tier * .8) + (q % 2))]
-		var lv := clampi(int(tier * .5 + rng.randf_range(-.5, .7)), 0, 4); k.parts = {motor = clampi(lv, 0, 5), turbo = lv, susp = lv, cambio = lv, freio = mini(lv, 3)}
-		var su: String = Data.THEMES[Data.track(c.track).theme].surf; k.tyre = "rua" if tier < 1.0 else {asfalto = "esporte", neon = "esporte", molhado = "chuva", terra = "terra", areia = "terra", neve = "gelo", gelo = "gelo"}[su]
+		var cars := Data.CARS.map(func(x): return x.id); var home := cars.find(r.car); k.car = r.car if home <= 1 + int(tier * 1.25) else cars[mini(home, int(tier * 1.2) + (q % 2))]
+		var lv := clampi(int(tier * .5 + rng.randf_range(-.5, .7)), 0, 4); k.parts = {motor = clampi(lv, 0, 5), turbo = lv, susp = lv, cambio = lv, freio = mini(lv, 3), aero = lv, dif = lv, chassi = lv}
+		var su: String = Data.surf(c.track, c.get("sky", {})); k.tyre = "rua" if tier < 1.0 else {asfalto = "esporte", neon = "esporte", molhado = "chuva", terra = "terra", areia = "terra", neve = "gelo", gelo = "gelo"}[su]
 		k.look = {c = r.c, c2 = r.c2, dec = r.dec, fin = q % 4, rim = q % 6, wing = [2, 3, 0, 5, 3, 0, 1, 4, 2][q], bump = [0, 3, 2, 4, 1, 2, 0, 1, 0][q], fx = 0 if tier < 3 else [0, 1, 0, 5, 0, 0, 0, 6, 0][q], orn = r.orn, helm = r.c2}
 		out.append(k)
 	var h := Kart.new(); var g: Dictionary = Store.car(); h.human = true; h.name = d.name; h.car = d.cur; h.parts = g.parts.duplicate(); h.tyre = g.tyre; h.look = g.look.duplicate(); out.append(h)
@@ -61,13 +61,16 @@ static func grid(c: Dictionary) -> Array:
 func _ready() -> void:
 	view = TrackView.new(); add_child(view); view.build(track, int(Store.opt("gfx"))); view.sun.shadow_enabled = int(Store.opt("shadow")) > 0 and int(Store.opt("gfx")) > 0
 	if int(Store.opt("shadow")) == 1: view.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; view.sun.directional_shadow_max_distance = 40.0
-	var dc := Color(str(track.theme.ground)).lerp(Color.WHITE, .25)
+	var dc := Color(str(track.theme.road if track.theme.surf in ["terra", "areia"] else track.theme.ground)).lerp(Color.WHITE, .25)
 	for k in sim.karts: var n := KartNode.new(); add_child(n); n.setup(k, fx, dc); nodes.append(n)
+	if track.theme.get("glow", false) or float(track.theme.get("stars", 0.0)) > 0.0:
+		var hl := SpotLight3D.new(); hl.light_color = Color("#fff0cf"); hl.light_energy = 20.0; hl.spot_range = 46.0; hl.spot_angle = 30.0; hl.spot_attenuation = .8; hl.position = Vector3(0, 2.6, -1.4); hl.rotation_degrees.x = -13.0; nodes[sim.karts.find(me)].add_child(hl)   # farol do jogador à noite
 	cam.far = 1700.0; cam.near = .12; add_child(cam); cam.current = true
 	_skid_mesh(); add_child(layer)
 	speed_lines = ColorRect.new(); speed_lines.set_anchors_preset(Control.PRESET_FULL_RECT); speed_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/speed.gdshader"); speed_lines.material = sm; layer.add_child(speed_lines)
 	hud = Hud.new(); hud.race = self; hud.k = me; layer.add_child(hud); hud.pause_pressed.connect(pause); hud.item_pressed.connect(func(): if not paused: sim.use_item(me)); hud.jump_pressed.connect(func(): if not paused: sim.jump(me))
-	if fx and track.theme.get("rain", false): rain = Fx.emitter({n = 260, life = .55, size = .055, c = Color(.8, .9, 1, .55), v = 24.0, spread = 3.0, g = -30.0, dir = Vector3(.1, -1, 0), box = Vector3(16, 1, 16)}); add_child(rain); rain.emitting = true
+	if fx and track.theme.get("snow", false): rain = Fx.emitter({n = 220, life = 2.2, size = .10, c = Color(1, 1, 1, .85), v = 5.0, spread = 25.0, g = -3.0, dir = Vector3(.3, -1, .1), box = Vector3(18, 6, 18)}); add_child(rain); rain.emitting = true
+	elif fx and track.theme.get("rain", false): rain = Fx.emitter({n = 260, life = .55, size = .055, c = Color(.8, .9, 1, .55), v = 24.0, spread = 3.0, g = -30.0, dir = Vector3(.1, -1, 0), box = Vector3(14, 3, 14)}); rain.amount = 420; rain.angle_max = 0.0; (rain.mesh as QuadMesh).size = Vector2(.022, .85); add_child(rain); rain.emitting = true
 	if fx and track.info.theme == "neve": rain = Fx.emitter({n = 170, life = 3.0, size = .10, c = Color(1, 1, 1, .9), c2 = Color(1, 1, 1, .7), v = 3.0, spread = 25.0, g = -1.5, dir = Vector3(.3, -1, 0), box = Vector3(22, 2, 22)}); add_child(rain); rain.emitting = true
 	if fx and track.info.theme == "vulcao": rain = Fx.emitter({n = 70, life = 3.0, size = .12, c = Color(1, .6, .15, 1), c2 = Color(1, .2, 0, 0), v = 3.0, spread = 50.0, g = .8, add = true, box = Vector3(22, 3, 22)}); add_child(rain); rain.emitting = true
 	Pad.lost.connect(_pad_lost); Pad.changed.connect(_pad_changed)
@@ -77,9 +80,41 @@ func _pad_lost() -> void:
 	if me.done or paused: return
 	pause()
 	if pause_box: var l := UI.label(UI.L("O controle foi desconectado."), 22, UI.GOLD, UI.font_s, 1); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); l.position.y += 40; l.grow_horizontal = Control.GROW_DIRECTION_BOTH; pause_box.add_child(l)
+## Mostra por alguns quadros, atrás da tela de carregamento, tudo o que só apareceria no meio da corrida.
+## Sem isto, o primeiro item, a primeira batida ou a primeira explosão trava o jogo enquanto a placa de vídeo prepara o material.
+func prewarm() -> void:
+	for f in DirAccess.get_files_at("res://assets/audio"): 
+		var n := f.get_slice(".", 0)
+		if not n.begins_with("mus_") and not n.begins_with("motor_"): Audio.stream(n, n in ["derrapa", "terra", "vento", "torcida", "chuva"])
+	var box := Node3D.new(); add_child(box); box.global_transform = cam.global_transform; var x := 0
+	for it in ["melao_verde", "melao_amarelo", "melao_azul", "caveira", "bomba", "oleo", "escudo", "raio", "ima", "turbo", "mega", "moeda", "caixa", "caixa_aro"]:
+		if not Models.has(it): continue
+		for o in ([{vc = Models.material("oil")}] if it == "oleo" else [{}]): var n := Models.node(it, o); box.add_child(n); n.position = Vector3((x % 7 - 3) * 1.1, x / 7 - 1.0, -9.0); x += 1
+		if x % 4 == 0:      # aos poucos: tudo num quadro só trava aparelho mais lento
+			await get_tree().process_frame
+			if not is_inside_tree(): return
+	var ring := MeshInstance3D.new(); ring.mesh = TorusMesh.new(); ring.material_override = Models.tinted("glow", Color("#ffb347")); box.add_child(ring); ring.position = Vector3(0, 0, -10)
+	for o in [{}, {add = true}, {tex = Fx.puff()}, {tex = Fx.puff(), add = true}, {tex = UI.icon("cifrao")}, {tex = UI.icon("cifrao"), add = true}]:
+		o.merge({n = 6, life = .5, v = 1.0, size = .5}); var e := Fx.emitter(o); box.add_child(e); e.position = Vector3(0, 0, -7); e.emitting = true
+	var lt := OmniLight3D.new(); lt.omni_range = 30.0; lt.light_energy = .5; box.add_child(lt); lt.position = Vector3(0, 1, -8)
+	var im: ImmediateMesh = skids.mesh; im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); im.surface_set_color(Color(0, 0, 0, .3))
+	for v in [Vector3(-1, 0, -8), Vector3(1, 0, -8), Vector3(0, 1, -8)]: im.surface_add_vertex(skids.to_local(box.to_global(v)))
+	im.surface_end(); var was := []
+	# fumaça, faísca, poeira e chama dos carros, e o escudo, também entram no aquecimento
+	for n in nodes:
+		for c in n.find_children("*", "CPUParticles3D", true, false): was.append([c, c.emitting]); c.emitting = true
+		for c in n.find_children("*", "MeshInstance3D", true, false): if not c.visible: was.append([c, null]); c.visible = true
+	for i in 10:
+		if not is_inside_tree(): return
+		lt.visible = i < 6; await get_tree().process_frame
+	for w in was:
+		if w[1] == null: w[0].visible = false
+		else: w[0].emitting = w[1]
+	im.clear_surfaces(); box.queue_free()
+	for i in 2: if is_inside_tree(): await get_tree().process_frame
 func _pad_changed() -> void: if Pad.active and not paused: hud.release_all(); hud.toast(UI.L("Controle conectado"), UI.CYAN)
 
-func snapshot() -> Dictionary: return {ver = 1, cfg = cfg, sim = sim.save()}
+func snapshot() -> Dictionary: return {ver = 2, cfg = cfg, sim = sim.save()}
 func save_now() -> void: if not me.done and not demo and sim.time > 0.0: Store.save_race(snapshot())
 
 func _process(dt: float) -> void:
@@ -178,9 +213,10 @@ func _entities() -> void:
 		if n == null:
 			n = Node3D.new(); add_child(n); var m := Models.node(s.kind); m.name = "m"; n.add_child(m); shot_nodes[s.id] = n
 			if fx: var e := Fx.emitter({n = 18, life = .4, size = .5, c = Color(str(Data.ITEMS[s.kind].c)), v = .6, add = true, grow = .1}); n.add_child(e); e.emitting = true
-			n.scale = Vector3.ONE * (1.3 if s.kind == "melao_azul" else 1.0)
+			n.scale = Vector3.ONE * (1.3 if s.kind in ["melao_azul", "caveira"] else 1.0)
 		n.position = s.pos; var m: Node3D = n.get_node("m")
 		if s.kind == "bomba": m.position.y = -.5; m.rotation = Vector3(-s.age * 7.0, atan2(-s.vel.x, -s.vel.z), 0); m.scale = Vector3.ONE * (1.0 + .12 * sin(s.age * 30.0) * clampf(s.age - 1.6, 0, 1))
+		elif s.kind == "caveira": m.rotation = Vector3(0, s.age * 7.0, sin(s.age * 6.0) * .2); m.position.y = -.9 + sin(s.age * 8.0) * .12
 		elif s.kind == "melao_azul": m.rotation = Vector3(.25, s.age * 9.0, 0); m.position.y = .15
 		else: m.position.y = .2; m.rotation = Vector3(-s.age * 13.0, atan2(-s.vel.x, -s.vel.z), 0)
 	for id in shot_nodes.keys(): if not seen.has(id): shot_nodes[id].queue_free(); shot_nodes.erase(id)
@@ -231,12 +267,12 @@ func _events() -> void:
 			"land": _snd("pouso", k, e.f); nodes[k.id].squash = .28 * e.f; burst(k.pos, {n = 12, life = .5, size = .8, c = Color(1, 1, 1, .5), v = 4.0, spread = 85.0, grow = 2.2, tex = Fx.puff()}); if mine: shake = maxf(shake, e.f * .5)
 			"box":
 				_snd("caixa", k); burst(track.boxes[e.i], {n = 22, life = .55, size = .3, c = Color("#8fe8ff"), c2 = Color(.7, .3, 1, 0), v = 9.0, spread = 180.0, add = true})
-			"item": if mine: Audio.play("item"); hud.toast(UI.L(Data.ITEMS[k.item].name), Color(str(Data.ITEMS[k.item].c)).lightened(.3))
+			"item": if mine and k.item != "": Audio.play("item"); hud.toast(UI.L(Data.ITEMS[k.item].name), Color(str(Data.ITEMS[k.item].c)).lightened(.3))
 			"coin": if mine: Audio.play("moeda", .55, 1.0 + minf(.5, fmod(k.coins, 10) * .035)); burst(track.coins[e.i], {n = 6, life = .55, size = .42, c = UI.GOLD, c2 = Color(1, .76, .1, 0), v = 4.5, spread = 60.0, g = -4.0, tex = UI.icon("cifrao")})
 			"pad": _snd("faixa", k); if mine: shake = .35; vib(25)
 			"smash": _snd("caixote", k); burst(track.obst[e.i].pos + Vector3.UP * .7, {n = 16, life = .7, size = .35, c = Color("#c08a4c"), c2 = Color("#8f6231"), v = 9.0, spread = 80.0, g = -20.0}); if mine: shake = .6; vib(40)
 			"use":
-				_snd({melao_verde = "tiro", melao_verde3 = "tiro", melao_amarelo = "busca", melao_azul = "azul", oleo = "oleo", bomba = "tiro", raio = "raio", turbo = "turbo", mega = "mega", escudo = "escudo", ima = "ima"}[e.item], k)
+				_snd({melao_verde = "tiro", melao_verde3 = "tiro", melao_amarelo = "busca", melao_azul = "azul", caveira = "caveira", oleo = "oleo", bomba = "tiro", raio = "raio", turbo = "turbo", mega = "mega", escudo = "escudo", ima = "ima"}[e.item], k)
 				if e.item == "raio": hud.flash(Color(1, 1, .8, .75)); if not mine: Audio.play("raio", .8)
 				if mine and e.item in ["turbo", "mega"]: shake = .6; vib(40)
 				if e.item == "melao_azul" and not mine: Audio.play("azul", .5)
@@ -250,7 +286,7 @@ func _events() -> void:
 			"ping": if e.p.distance_to(me.pos) < 40.0: Audio.play("ricochete", .4)
 			"gone":
 				# melão estourado: polpa e casca voando
-				if e.has("m"): _snd_at("polpa", e.p); burst(e.p + Vector3.UP * .3, {n = 20, life = .7, size = .30, c = {melao_verde = Color("#ff4f5e"), melao_amarelo = Color("#fff0b8"), melao_azul = Color("#8fe3ff")}[e.m], c2 = {melao_verde = Color("#2f9a3f"), melao_amarelo = Color("#ffc21a"), melao_azul = Color("#1c49d8")}[e.m], v = 8.0, spread = 85.0, g = -18.0})
+				if e.has("m"): _snd_at("polpa", e.p); burst(e.p + Vector3.UP * .3, {n = 20, life = .7, size = .30, c = {melao_verde = Color("#ff4f5e"), melao_amarelo = Color("#fff0b8"), melao_azul = Color("#8fe3ff"), caveira = Color("#e6d6ff")}[e.m], c2 = {melao_verde = Color("#2f9a3f"), melao_amarelo = Color("#ffc21a"), melao_azul = Color("#1c49d8"), caveira = Color("#7a2cf0")}[e.m], v = 8.0, spread = 85.0, g = -18.0})
 				burst(e.p, {n = 10, life = .35, size = .5, c = Color(1, 1, 1, .8), v = 4.0, spread = 180.0})
 			"draft": hud.toast(UI.L("Vácuo!"), UI.CYAN)
 			"cut": hud.toast(UI.L("Atalho!"))

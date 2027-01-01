@@ -172,6 +172,54 @@ def mount(name, r, h, c1, c2, c3, seed, crater=False):
     E(name, ps, ao=.5, dist=h * .5)
 mount('peak_a', 90, 70, '#4e6b4a', '#8d959f', '#ffffff', 1); mount('peak_b', 70, 48, '#55744a', '#9aa07f', None, 5); mount('peak_snow', 90, 66, '#9cb4cc', '#dfeaf5', '#ffffff', 9); mount('peak_sand', 90, 40, '#c4763a', '#eeb870', None, 14); mount('volcano', 100, 72, '#2a2026', '#57424a', None, 3, True)
 
+# ---- cidade, bairro histórico, aeroporto, selva, savana e geleira (1.6.0)
+def casa(name, wall, trim, roof, seed, h=7.0, w=9.0):
+    """Sobrado colorido: telhado de barro, sacada, portas e janelas de madeira."""
+    rnd = random.Random(seed); d = 9.0; ps = [box((w, d, h), (0, 0, h / 2), bev=.06, seg=1, col=wall), box((w + .3, d + .3, .5), (0, 0, .25), bev=.04, seg=1, col=trim), box((w + .5, d + .5, .35), (0, 0, h), bev=.05, seg=1, col='#ffffff'),
+        plate([(-d / 2 - .6, 0), (d / 2 + .6, 0), (0, 2.5)], w + .7, .05, (0, 0, h + .15), (90, 0, 90), col=roof), *[box((.16, d * .56, .10), (x, -d * .25 + .0, h + 1.50), (28.5, 0, 0), col=tuple(v * .82 for v in hexc(roof))) for x in np.arange(-w / 2, w / 2 + .1, .9)]]
+    for f in range(4):
+        W = w if f % 2 == 0 else d; Dp = d if f % 2 == 0 else w
+        for x in (-W * .30, 0, W * .30):
+            lit = rnd.random() < .5
+            ps += [q.tr(rot=(0, 0, 90 * f)) for q in (box((1.25, .10, 1.9), (x, -Dp / 2 - .03, h - 2.0), col=trim), box((.95, .08, 1.6), (x, -Dp / 2 - .09, h - 2.0), col='#ffdf96' if lit else '#35506b', em=.6 if lit else 0), box((.07, .06, 1.6), (x, -Dp / 2 - .14, h - 2.0), col='#ffffff'))]
+            if x == 0 and f == 0: ps += [box((1.7, .14, 2.9), (x, -Dp / 2 - .03, 1.5), col='#ffffff'), box((1.35, .10, 2.6), (x, -Dp / 2 - .10, 1.35), bev=.03, col=trim)]
+            else: ps += [box((1.2, .10, 1.7), (x, -Dp / 2 - .03, 2.0), col='#ffffff').tr(rot=(0, 0, 90 * f)), box((.95, .08, 1.4), (x, -Dp / 2 - .09, 2.0), col='#35506b').tr(rot=(0, 0, 90 * f))]
+    ps += [box((w * .9, 1.0, .16), (0, -d / 2 - .5, h - 3.15), col='#ffffff'), *[box((.06, .06, .8), (x, -d / 2 - .95, h - 2.7), col='#2b2f3a') for x in np.arange(-w * .43, w * .44, .45)], box((w * .9, .08, .08), (0, -d / 2 - .95, h - 2.3), col='#2b2f3a')]
+    E(name, ps, dist=1.2, ground=False, ao=.6)
+casa('casa_a', '#f2a93b', '#1f6fd1', '#b5502f', 1); casa('casa_b', '#4fb3bf', '#7a2f2a', '#a8482a', 2, 6.2); casa('casa_c', '#e5677a', '#2f7d4f', '#bb5a35', 3, 8.0, 8.4)
+def loja(name, wall, trim, aw, h, seed):
+    """Prédio baixo de rua: vitrine acesa, toldo listrado e letreiro."""
+    rnd = random.Random(seed); w = 11.0; d = 10.0; ps = [box((w, d, h), (0, 0, h / 2), bev=.08, seg=1, col=wall), box((w + .5, d + .5, .7), (0, 0, h), bev=.08, seg=1, col=trim), box((w + .2, d + .2, .8), (0, 0, .4), bev=.04, seg=1, col='#4a505c'), box((w + .3, d + .3, .35), (0, 0, 4.4), bev=.04, seg=1, col=trim)]
+    for f in range(4):
+        W = w if f % 2 == 0 else d; Dp = d if f % 2 == 0 else w; r = (0, 0, 90 * f)
+        ps += [box((W * .84, .10, 2.3), (0, -Dp / 2 - .04, 2.0), col='#ffe7ae', em=.55).tr(rot=r), *[box((.12, .14, 2.3), (x, -Dp / 2 - .06, 2.0), col='#3a404c').tr(rot=r) for x in np.linspace(-W * .42, W * .42, 6)]]
+        ps += [box((W * .88 / 8, 1.5, .10), ((i - 3.5) * W * .88 / 8, -Dp / 2 - .72, 3.55), (20, 0, 0), col=aw if i % 2 else '#ffffff').tr(rot=r) for i in range(8)]
+        for i in range(4):
+            for k in range(int((h - 5) / 2.7)):
+                on = rnd.random() < .4; ps.append(box((1.5, .10, 1.6), ((i - 1.5) * W / 4.2, -Dp / 2 - .03, 6.1 + k * 2.7), col=rnd.choice(WIN) if on else '#3c5a7c', em=.7 if on else 0).tr(rot=r))
+    ps += [box((5.2, .35, 1.0), (0, -d / 2 - .25, 4.95), bev=.05, col=aw), *[box((.55, .1, .5), (x, -d / 2 - .46, 4.95), bev=.02, col='#ffffff', em=.8) for x in (-1.8, -.9, 0, .9, 1.8)], box((2.4, 2.4, 1.6), (2, 1, h + .9), bev=.06, seg=1, col='#8b93a0')]
+    E(name, ps, dist=1.2, ground=False, ao=.6)
+loja('loja_a', '#c9564a', '#f3e5d0', '#1f8fd6', 10.6, 1); loja('loja_b', '#e7d3b0', '#5c6b80', '#e8202e', 13.3, 2)
+E('igreja', [box((10, 16, 9), (0, 2, 4.5), bev=.08, seg=1, col='#fdf7ea'), plate([(-5.6, 0), (5.6, 0), (0, 4.2)], 16.6, .06, (0, 2, 9), (90, 0, 0), col='#b5502f'), *both(box((3.4, 3.4, 15), (3.9, -6.2, 7.5), bev=.08, seg=1, col='#ffffff'), box((3.8, 3.8, .5), (3.9, -6.2, 12), bev=.05, seg=1, col='#e0b04a'), cyl(2.5, 3.6, (3.9, -6.2, 16.8), r2=.1, n=4, ang=10, rot=(0, 0, 45), col='#b5502f'), box((1.1, .2, 2.0), (3.9, -7.9, 13.6), col='#39424e'), box((.16, .16, 1.7), (3.9, -6.2, 19.2), col='#e0b04a'), box((.9, .16, .16), (3.9, -6.2, 19.4), col='#e0b04a')),
+    box((4.4, .4, 9.6), (0, -6.2, 4.8), bev=.05, col='#fdf7ea'), box((2.6, .5, 4.6), (0, -6.4, 2.3), bev=.05, col='#1f6fd1'), cyl(1.1, .4, (0, -6.4, 7.4), (90, 0, 0), n=20, col='#ffdf96', em=.5)], dist=2, ground=False)
+E('templo', [q for i in range(5) for q in (box((20 - i * 3.5, 20 - i * 3.5, 2.5), (0, 0, 1.25 + i * 2.5), bev=.14, seg=1, col='#8a8f74').grad('#a9ad8a'), box((20.3 - i * 3.5, 20.3 - i * 3.5, .4), (0, 0, 2.4 + i * 2.5), bev=.08, seg=1, col='#5f7a46'))] + [box((4.6, 4.6, 3.4), (0, 0, 14.2), bev=.1, seg=1, col='#a9ad8a'), box((6, 6, .7), (0, 0, 16.2), bev=.1, seg=1, col='#5f7a46'), box((1.8, .3, 2.4), (0, -2.35, 13.8), col='#26301f')] + [box((3.6, .75, .6), (0, -10.3 + k * .72, .3 + k * 1.02), col='#c3c6a5') for k in range(12)] + [ball(.9, (x, -10.6, 1.0), u=12, v=8, col='#ffb02e', em=.4) for x in (-3.4, 3.4)], dist=3)
+def acacia():
+    rnd = random.Random(8); ps = [tube([(0, 0, 0), (.25, 0, 2.2), (-.1, .1, 4.4)], [.34, .24, .18], m=8, col='#6a4a30')]
+    for a, q, z, r in ((0, 1.9, 5.5, 2.2), (2.1, 1.7, 5.9, 2.0), (4.2, 1.8, 5.3, 2.1), (1, .2, 6.4, 2.3)):
+        x, y = math.cos(a) * q, math.sin(a) * q; ps += [tube([(-.1, .1, 4.0), (x * .5, y * .5, z - .7), (x, y, z - .2)], [.15, .10, .06], m=6, col='#6a4a30'), ico(r, (x, y, z), sub=2, sc=(1, 1, .30), col='#6c8a2e', ang=180).noise(.25, 1.0, a + 2).grad('#a9bf4a')]
+    E('acacia', ps, dist=2.5)
+acacia()
+E('aviao', [loft([(-15, .5, 3.6, 4.6, 2), (-11, 1.4, 2.4, 5.0, 2), (-6, 1.9, 1.5, 5.3, 2), (8, 1.9, 1.5, 5.3, 2), (12.5, 1.5, 1.7, 4.8, 2), (15.2, .35, 2.5, 3.5, 2)], n=22, col='#ffffff', ang=70), *both(plate([(1.2, 3.6), (1.2, -1.6), (14, -6.4), (14, -4.8)], .36, .05, (0, 0, 2.6), (0, -5, 0), col='#dfe6ee'), plate([(.6, -11), (.6, -13.6), (5.4, -15.2), (5.4, -14)], .24, .04, (0, 0, 4.4), col='#ff7a1a'), lathe([(.95, -1.6), (1.05, 0), (.95, 1.5), (.6, 2.2)], 16, col='#ff7a1a').tr((5.0, 1.2, 1.9), (90, 0, 0)), *[box((.06, .6, .55), (1.88, y, 3.9), bev=.02, col='#35506b') for y in np.arange(-7, 9, 1.35)], box((.05, 24, .35), (1.86, -1.0, 3.1), col='#ff7a1a'), cyl(.55, .4, (1.5, -1, .55), (0, 90, 0), n=14, col='#23262c'), cyl(.12, 1.4, (1.5, -1, 1.2), n=6, col='#8892a0')),
+    plate([(-11, 0), (-14.8, 0), (-15.6, 5.2), (-13.6, 5.2)], .34, .05, (0, 0, 4.6), (90, 0, 90), col='#ff7a1a'), box((2.2, .9, .6), (0, 13.4, 4.15), (-28, 0, 0), bev=.1, col='#23364c'), cyl(.42, .3, (0, 10.5, .42), (0, 90, 0), n=14, col='#23262c'), cyl(.1, 1.3, (0, 10.5, 1.0), n=6, col='#8892a0')], dist=2)
+E('torre', [lathe([(2.6, 0), (1.7, 3), (1.5, 15), (2.6, 18)], 16, ang=30, col='#eef1f5'), lathe([(3.6, 18), (4.3, 21.2)], 12, ang=15, col='#3f6f95', em=.18), *[box((.16, .16, 3.4), (math.cos(a) * 3.95, math.sin(a) * 3.95, 19.6), col='#ffffff') for a in np.arange(12) * .5236], cyl(4.7, .6, (0, 0, 21.5), n=12, ang=15, col='#ff7a1a'), cyl(3.9, .5, (0, 0, 17.9), n=12, ang=15, col='#c9d1db'), cyl(.12, 5, (0, 0, 24), n=6, col='#8892a0'), ball(.35, (0, 0, 26.6), u=10, v=8, col='#ff3b3b', em=1)], dist=2, ground=False)
+def hangar():
+    bm = bmesh.new(); a = np.linspace(0, math.pi, 15); rows = [[bm.verts.new((math.cos(t) * 8.5, y, math.sin(t) * 6.6 + 1)) for t in a] for y in (-8, 8)]
+    for j in range(14): bm.faces.new((rows[0][j], rows[0][j + 1], rows[1][j + 1], rows[1][j]))
+    bm.faces.new(rows[0]); bm.faces.new(rows[1][::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    E('hangar', [P(bm, col='#b9c4d0', ang=25), box((17.2, 16.2, 1.2), (0, 0, .6), bev=.06, seg=1, col='#8b96a5'), box((11.5, .3, 5.0), (0, -8.1, 2.6), col='#5b6b80'), *[box((.14, .36, 5.0), (x, -8.14, 2.6), col='#3f4c5e') for x in np.arange(-5, 5.1, 1.66)], box((7, .3, 1.0), (0, -8.15, 5.9), bev=.04, col='#ffc21a')], dist=2, ground=False)
+hangar()
+E('iceberg', [ico(5.2, (0, 0, 2.2), sub=2, sc=(1, .8, 1.25), col='#6fc3ea', ang=14, em=.05).noise(1.5, .28, 4).grad('#f4fdff'), ico(2.8, (4.4, 1.2, 1.0), sub=2, sc=(1, .9, 1.1), col='#7ccbee', ang=14, em=.05).noise(.8, .4, 9).grad('#ffffff')], dist=4)
+
 # ---- pista e largada
 E('gantry', [*both(box((1.1, 1.1, 8.4), (11.4, 0, 4.2), bev=.12, col='#1f2a56'), box((1.5, 1.5, .8), (11.4, 0, .4), bev=.1, col='#ffb703'), *[box((1.14, 1.14, .35), (11.4, 0, z), col='#ff2d55') for z in (2.2, 3.8, 5.4)]), box((24, .9, 2.3), (0, 0, 7.6), bev=.15, col='#1f2a56'), box((24.3, 1.0, .22), (0, 0, 8.75), bev=.04, col='#ffb703'), box((24.3, 1.0, .22), (0, 0, 6.45), bev=.04, col='#ffb703'), *[box((.72, .1, .72), (x, y, z), col='#ffffff' if (i + k) % 2 else '#111318') for y in (-.47, .47) for i, x in enumerate(list(np.arange(-10.2, -6.4, .72)) + list(np.arange(6.6, 10.4, .72))) for k, z in enumerate((7.24, 7.96))]], dist=2)
 E('cone', [box((.9, .9, .1), (0, 0, .05), bev=.03, col='#e8590c'), cyl(.32, 1.0, (0, 0, .6), r2=.06, n=14, col='#ff6b1a'), cyl(.245, .2, (0, 0, .55), r2=.195, n=14, col='#ffffff'), cyl(.165, .14, (0, 0, .85), r2=.13, n=14, col='#ffffff')], dist=1)
@@ -226,6 +274,14 @@ E('oleo', [blob(1.78, 5, .02, .04, '#7a4dff', 48), blob(1.66, 5, .045, .02, '#06
 # lata para o ícone do item
 E('lata', [box((.78, .44, 1.05), (0, 0, .55), bev=.07, col='#2b3350').grad('#4a5680'), box((.80, .46, .34), (0, 0, .50), bev=.03, col='#ffb703'), plate([(0, -.15), (.085, -.03), (.10, .05), (.05, .12), (-.05, .12), (-.10, .05), (-.085, -.03)], .05, .01, (0, -.235, .48), (-90, 0, 0), col='#12131c'), cyl(.10, .16, (-.20, 0, 1.14), n=14, bev=.02, col='#e8edf4'), tube([(-.02, 0, 1.06), (.02, 0, 1.24), (.30, 0, 1.24), (.34, 0, 1.06)], .045, m=8, col='#e8edf4'), blob(.72, 7, .0, .06, '#0b0b12').tr((.12, -.20, 0), sc=(1, .7, 1))], dist=.5, ground=False)
 E('bomba', [ball(.55, (0, 0, .55), u=22, v=14, col='#232a3d').grad('#46506e'), cyl(.2, .16, (0, 0, 1.12), n=14, bev=.02, col='#aeb8c8'), tube([(0, 0, 1.18), (.05, 0, 1.36), (.18, 0, 1.46), (.32, 0, 1.44)], .035, m=6, col='#e9d8a6'), ico(.11, (.34, 0, 1.44), sub=1, col='#ff9a1f', em=1), text3('$', .74, .08).tr((0, -.54, .55)).paint('#ff3b4e', .4)], dist=.6)
+# caveira: crânio redondo com olhos acesos, de frente para onde voa (+Y)
+def caveira():
+    c = ball(.56, (0, 0, .78), sc=(1, 1.04, .92), u=30, v=20, col='#cfc6b0', ang=80).grad('#f1ead8')
+    ps = [c, box((.62, .46, .34), (0, .16, .30), bev=.11, seg=3, col='#efe7d4'), *both(ball(1, (.215, .455, .78), (0, 0, -18), (.185, .13, .20), u=18, v=12, col='#1a1030'), ball(.085, (.215, .56, .78), u=12, v=8, col='#c27bff', em=1), ball(.13, (.40, .25, .50), u=12, v=8, col='#efe7d4')),
+        plate([(-.075, -.08), (.075, -.08), (0, .09)], .12, .01, (0, .575, .565), (90, 0, 0), col='#1a1030'), *[box((.022, .06, .22), (x, .385, .24), col='#6b5b4b') for x in (-.19, -.095, 0, .095, .19)], box((.48, .05, .022), (0, .385, .27), col='#6b5b4b')]
+    for x, y, l, a in ((0, -.05, .78, 0), (-.27, 0, .58, 20), (.27, 0, .58, -20), (0, -.33, .56, 0), (0, .2, .42, 0)): ps.append(cyl(.19, l, (x * 1.15, y, 1.16 + l / 2 - abs(x) * .45), (0, -a, 0), r2=.01, n=10, col='#8a3dff', em=.9).grad('#e2c6ff'))
+    E('caveira', ps, dist=.6, ground=False)
+caveira()
 E('raio', [plate([(-.10, .75), (.38, .75), (.10, .18), (.40, .18), (-.30, -.80), (-.06, -.08), (-.38, -.08)], .24, .05, (0, 0, .8), (90, 0, 0), col='#ffd21f', em=.35).grad('#fff27a')], ao=.3, ground=False)
 E('turbo', [cyl(.30, .95, (0, 0, .75), n=20, bev=.06, col='#ff6a1a').grad('#ffb02e'), ball(.3, (0, 0, 1.2), sc=(1, 1, .7), u=20, v=10, col='#e8edf4'), cyl(.09, .2, (0, 0, 1.46), n=10, col='#8b95a5'), torus(.31, .04, (0, 0, .5), n=20, m=6, col='#ffffff'), lathe([(.12, .30), (.27, .02), (.2, .04)], 16, col='#3a4252'), cyl(.12, .30, (0, 0, .0), r2=.22, n=12, col='#59d8ff', em=1)], dist=.6, ground=False)
 E('mega', [*[q for x in (-.34, .34) for q in (cyl(.26, .95, (x, 0, .75), n=18, bev=.06, col='#7a2cff').grad('#e04bff'), ball(.26, (x, 0, 1.2), sc=(1, 1, .7), u=18, v=10, col='#ffe27a'), lathe([(.1, .30), (.24, .02), (.18, .04)], 14, col='#3a4252').tr((x, 0, 0)), cyl(.10, .4, (x, 0, -.06), r2=.2, n=12, col='#ff7ae0', em=1))], box((.5, .3, .3), (0, 0, .8), bev=.05, col='#e8edf4')], dist=.6, ground=False)

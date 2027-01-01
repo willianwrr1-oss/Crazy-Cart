@@ -28,7 +28,7 @@ func build(tr: Track, quality: int) -> void:
 	t = tr; th = t.theme; q = quality
 	_terrain_grid(); _sky(); _road(t.main, 0)
 	for i in t.cuts.size(): _road(t.cuts[i].path, i + 1)
-	_walls(); _terrain_mesh(); _water(); _decor(); _things()
+	_walls(); _terrain_mesh(); _water(); _bridge(); _decor(); _things()
 
 func _c(k: String) -> Color: return Color(str(th[k]))
 
@@ -41,7 +41,7 @@ func _sky() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_sky_contribution = .55; env.ambient_light_color = Color(th.sky[1]).lerp(Color.WHITE, .4); env.ambient_light_energy = float(th.amb) * .72
 	if th.get("glow", false): env.ambient_light_sky_contribution = .15; env.ambient_light_color = Color("#8f9cff"); env.ambient_light_energy = 1.15
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 5.0; env.tonemap_exposure = .92
-	env.fog_enabled = true; env.fog_light_color = _c("fog"); env.fog_density = .0008 if not th.get("rain", false) else .0026; env.fog_sky_affect = .0; env.fog_aerial_perspective = .25
+	env.fog_enabled = true; env.fog_light_color = _c("fog"); env.fog_density = (.0026 if th.get("rain", false) or th.get("snow", false) else .0008); env.fog_sky_affect = .0; env.fog_aerial_perspective = .25
 	env.adjustment_enabled = true; env.adjustment_saturation = 1.2; env.adjustment_contrast = 1.08
 	env.glow_enabled = q >= 1; env.glow_intensity = .55 if not th.get("glow", false) else .85; env.glow_hdr_threshold = 1.0; env.glow_bloom = .03
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
@@ -59,19 +59,21 @@ func _terrain_grid() -> void:
 	var paths := [M]; for c in t.cuts: paths.append(c.path)
 	for P in paths:
 		for i in range(0, P.n, 3):
-			var p: Vector3 = P.pos[i]; var gx := int((p.x - r.position.x) / cs); var gz := int((p.z - r.position.y) / cs)
+			var fly: bool = P == M and t.on_bridge(i, -4); var p: Vector3 = P.pos[i]; var gx := int((p.x - r.position.x) / cs); var gz := int((p.z - r.position.y) / cs)
 			for z in range(maxi(0, gz - 6), mini(h, gz + 8)):
 				for x in range(maxi(0, gx - 6), mini(w, gx + 8)):
 					var qx := r.position.x + x * cs; var qz := r.position.y + z * cs; var dx := qx - p.x; var dz := qz - p.z; var d := sqrt(dx * dx + dz * dz)
 					if d > 46.0: continue
 					var k := z * w + x; var lat: float = dx * P.right[i].x + dz * P.right[i].z
 					var hh: float = p.y + clampf(lat, -P.wall[i], P.wall[i]) * P.bank[i] + clampf(dx * P.tan[i].x + dz * P.tan[i].z, -8, 8) * P.slope[i]
-					var g := 1.0 / (d * d * d * d + 2.0); ws[k] += g; hs[k] += g * hh; dm[k] = minf(dm[k], d - P.wall[i])
+					dm[k] = minf(dm[k], d - P.wall[i])
+					if fly: continue
+					var g := 1.0 / (d * d * d * d + 2.0); ws[k] += g; hs[k] += g * hh
 	# longe da pista: média suave das alturas
 	var sea: bool = th.water != ""; water_y = lo - 2.6 if sea else -999.0
 	var poly := PackedVector2Array(); for i in range(0, M.n, 6): poly.append(Vector2(M.pos[i].x, M.pos[i].z))
 	var no := FastNoiseLite.new(); no.seed = t.info.seed; no.frequency = .011; no.fractal_octaves = 3
-	var hill: float = {praia = 3.0, cidade = .4, porto = .4, deserto = 7.0, montanha = 13.0, floresta = 6.0, neve = 9.0, vulcao = 6.0, parque = 1.2, futuro = 1.0, noite = .6, rural = 5.0}[t.info.theme]
+	var hill: float = th.relief; var M2 := M; var bu := int(t.bridge.get("under", -1))
 	plain = lo - 3.0
 	var H := PackedFloat32Array(); H.resize(n); var cg := 5; var far := {}
 	for z in h:
@@ -90,6 +92,12 @@ func _terrain_grid() -> void:
 			var y := base + (no.get_noise_2d(qx, qz) + .22) * hill * 1.6 * out
 			if sea and dm[k] > 2.0 and not Geometry2D.is_point_in_polygon(Vector2(qx, qz), poly): y = lerpf(y, water_y - 5.0, smoothstep(6.0, 52.0, dm[k]))
 			if dm[k] < 4.5: y -= 1.0
+			if bu >= 0:
+				# corta o terreno dos dois lados da pista que passa por baixo
+				var w2 := Vector2(qx - M2.pos[bu].x, qz - M2.pos[bu].z)
+				if w2.length() < 78.0:
+					var ui := M2.locate(Vector3(qx, 0, qz), bu)
+					if absi(ui - bu) < 40: y = minf(y, M2.pos[ui].y - .9 + maxf(0.0, absf(M2.lat(Vector3(qx, 0, qz), ui)) - M2.wall[ui] - 7.0) * .8)
 			if not sea: y = lerpf(plain - 1.0, y, smoothstep(0.0, 11.0, minf(minf(x, z), minf(w - 1 - x, h - 1 - z))))
 			H[k] = y
 	_g = {r = r, cs = cs, w = w, h = h, H = H, dm = dm}
@@ -147,7 +155,7 @@ func _add(v, n, uv, uv2, c, ix, m: Material, shadow := true) -> MeshInstance3D:
 func _road(P: Track.Path, id: int) -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/road.gdshader"); m.set_shader_parameter("noise", noise_tex()); m.set_shader_parameter("road", _c("road") if id == 0 else _c("road").lerp(_c("ground2"), .55))
 	m.set_shader_parameter("curb1", Color(th.curb[0])); m.set_shader_parameter("curb2", Color(th.curb[1]))
-	m.set_shader_parameter("dirt", 1.0 if th.surf in ["terra", "areia"] or id > 0 else 0.0); m.set_shader_parameter("wet", 1.0 if th.surf == "molhado" and id == 0 else 0.0)
+	m.set_shader_parameter("dirt", 1.0 if th.surf in ["terra", "areia"] or id > 0 else 0.0); m.set_shader_parameter("wet", (1.0 if th.surf == "molhado" else (.55 if th.get("rain", false) else 0.0)) if id == 0 else 0.0)
 	m.set_shader_parameter("neon", 1.0 if th.surf == "neon" and id == 0 else 0.0); m.set_shader_parameter("ice", 1.0 if th.surf in ["neve", "gelo"] else 0.0); m.set_shader_parameter("cut", 1.0 if id > 0 else 0.0)
 	var cw := 1.0 if id == 0 else 0.0; var lift := .0 if id == 0 else -.03; var chunk := 60
 	var total := P.n if P.closed else P.n - 1; var s0 := 0
@@ -165,6 +173,7 @@ func _road(P: Track.Path, id: int) -> void:
 			var wl := P.wall[j]
 			for sd in [-1.0, 1.0]:
 				var e := P.at(j, sd * wl); var o := P.at(j, sd * (wl + 7.0)); o.y = minf(o.y - 1.0, ground_y(o.x, o.z) - .6)
+				if id == 0 and t.on_bridge(j): o = P.at(j, sd * (wl + .45)) - Vector3.UP * .4
 				gv.append_array([P.at(j, sd * (hw + cw - .05)) - Vector3.UP * .05, e - Vector3.UP * .05, o]); var sl: Vector3 = (Vector3.UP + P.right[j] * float(sd) * .3).normalized(); gn.append_array([up, up, sl])
 			if i < s1:
 				var a := (i - s0) * 7; for k in 6: ix.append_array([a + k, a + k + 7, a + k + 1, a + k + 1, a + k + 7, a + k + 8])
@@ -198,6 +207,31 @@ func _walls() -> void:
 				run = i
 			if ix.size(): _add(v, n, uv, PackedVector2Array(), PackedColorArray(), ix, m, q >= 2)
 
+# ---------------------------------------------------------------- ponte
+func _bridge() -> void:
+	if t.bridge.is_empty(): return
+	var P := t.main; var c: int = t.bridge.over; var v := PackedVector3Array(); var n := PackedVector3Array(); var ix := PackedInt32Array(); var m := StandardMaterial3D.new(); m.albedo_color = _c("wall").lerp(Color("#8d95a0"), .6); m.roughness = .9; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var k := 0
+	for q in range(-Track.SPAN, Track.SPAN + 1):
+		var j := P.wrapi_(c + q); var w := P.wall[j] + .45; var rt := P.right[j]
+		# laje: lateral esquerda, fundo e lateral direita
+		var a := P.at(j, -w) + Vector3.UP * .1; var b := P.at(j, w) + Vector3.UP * .1; var a2 := P.at(j, -w + .5) - Vector3.UP * 1.25; var b2 := P.at(j, w - .5) - Vector3.UP * 1.25
+		v.append_array([a, a2, a2, b2, b2, b]); n.append_array([-rt, -rt, Vector3.DOWN, Vector3.DOWN, rt, rt])
+		if k > 0:
+			for f in [0, 2, 4]: var i: int = k * 6 + f; ix.append_array([i - 6, i - 5, i, i - 5, i + 1, i])
+		k += 1
+	_add(v, n, PackedVector2Array(), PackedVector2Array(), PackedColorArray(), ix, m, q_shadow())
+	# pilares: nunca dentro da pista de baixo
+	for q in range(-Track.SPAN, Track.SPAN + 1, 6):
+		var j := P.wrapi_(c + q)
+		for sd in [-1.0, 1.0]:
+			var p := P.at(j, sd * (P.wall[j] - 2.2)); var ui := P.locate(p, t.bridge.under)
+			if absf(P.lat(p, ui)) < P.wall[ui] + 1.6: continue
+			var g := ground_y(p.x, p.z) - 1.0; var h := p.y - 1.2 - g
+			if h < 1.6: continue
+			var mi := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = .8; cy.bottom_radius = .95; cy.height = h; cy.radial_segments = 14; cy.rings = 1; mi.mesh = cy; mi.material_override = m; mi.position = Vector3(p.x, g + h * .5, p.z); add_child(mi)
+func q_shadow() -> bool: return q >= 1
+
 # ---------------------------------------------------------------- adornos
 func _decor() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = t.info.seed * 13; var M := t.main; var put := {}
@@ -205,9 +239,22 @@ func _decor() -> void:
 		var key := "%s|%d|%d" % [n, floori(p.x / 130.0), floori(p.z / 130.0)]
 		if not put.has(key): put[key] = []
 		put[key].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), p))
-	var dens: float = [.45, .75, 1.0, 1.25][q]; var tall := ["bld_a", "bld_b", "bld_c", "bld_d", "bld_n1", "bld_n2", "bld_n3", "neo_a", "neo_b", "neo_c", "crane", "barn", "tent", "cont_a", "mesa", "hut", "cabin", "snowcabin", "igloo"]
-	var urban: bool = t.info.theme in ["cidade", "noite", "futuro", "porto"]
+	var dens: float = [.45, .75, 1.0, 1.25][q]; var tall := ["bld_a", "bld_b", "bld_c", "bld_d", "bld_n1", "bld_n2", "bld_n3", "neo_a", "neo_b", "neo_c", "crane", "barn", "tent", "cont_a", "mesa", "hut", "cabin", "snowcabin", "igloo", "hangar", "iceberg", "casa_a", "casa_b", "casa_c", "loja_a", "loja_b"]
+	var urban: bool = t.info.theme in ["cidade", "noite", "futuro", "porto", "centro", "vila", "aeroporto"]
+	# ruas: fileira de prédios colada na calçada dos dois lados
+	if th.has("street"):
+		put["_big"] = []
+		for sd in [-1.0, 1.0]:
+			for i in range(3, M.n - 3, 6):
+				if i < 16 or i > M.n - 26 or t.on_bridge(i, 8) or t.under_bridge(i, 8): continue
+				var n: String = th.street[rng.randi() % th.street.size()]; var p := M.at(i, sd * (M.wall[i] + 9.6)); var clash := false
+				if clearance(p.x, p.z) < 6.6: continue
+				var mi := M.locate_all(p); if absf(M.lat(p, mi)) < M.wall[mi] + 8.4 and M.pos[mi].distance_to(p) < 30.0: continue
+				for o in put["_big"]: if Vector2(o.x - p.x, o.z - p.z).length_squared() < 11.6 * 11.6: clash = true; break
+				if clash: continue
+				put["_big"].append(p); p.y = minf(ground_y(p.x, p.z), M.at(i, sd * M.wall[i]).y) - .35; add.call(n, p, M.yaw(i) - PI * .5 * sd, 1.0)
 	for i in range(0, M.n, 5):
+		if t.on_bridge(i, 4) or t.under_bridge(i, 4): continue
 		for sd in [-1.0, 1.0]:
 			if rng.randf() < .62 * dens:
 				var n: String = th.near[rng.randi() % th.near.size()]; var l: float = sd * (M.wall[i] + rng.randf_range(1.6, 5.0)); var p := M.at(i, l)
@@ -218,7 +265,7 @@ func _decor() -> void:
 						var ci: int = c.path.locate_all(p); if absf(c.path.lat(p, ci)) < c.path.wall[ci] + 1.5 and c.path.pos[ci].distance_to(p) < 14.0: bad = true
 					var mi := M.locate_all(p); if absf(M.lat(p, mi)) < M.wall[mi] + 1.2 and M.pos[mi].distance_to(p) < 22.0: bad = true
 					if not bad and p.y > water_y + .3:
-						var y: float = M.yaw(i) + (PI * .5 * sd if n in ["lamp", "hut", "umb_a", "umb_b", "floodlight"] else rng.randf() * TAU)
+						var y: float = M.yaw(i) + (PI * .5 * sd if n in ["lamp", "hut", "umb_a", "umb_b", "floodlight", "hangar"] else rng.randf() * TAU)
 						if n == "lamp": y = M.yaw(i) + (PI * .5 if sd > 0 else -PI * .5)
 						add.call(n, p - Vector3.UP * .1, y, rng.randf_range(.85, 1.2) if n != "lamp" else 1.0)
 		if i % 10 == 0:
@@ -236,7 +283,7 @@ func _decor() -> void:
 						for o in put.get("_big", []): if o.distance_squared_to(p) < 17.0 * 17.0: clash = true
 						if not clash: if not put.has("_big"): put["_big"] = []
 						if not clash: put["_big"].append(p)
-					if not clash: add.call(n, p, M.yaw(i) + PI * .5 * sd + (0.0 if n in tall else rng.randf_range(-3, 3)), rng.randf_range(.9, 1.35))
+					if not clash: add.call(n, p, M.yaw(i) + PI * .5 * sd * (-1.0 if n in ["hangar", "casa_a", "casa_b", "casa_c"] else 1.0) + (0.0 if n in tall else rng.randf_range(-3, 3)), rng.randf_range(.9, 1.35))
 	put.erase("_big")
 	# arquibancadas junto à largada e marcos espalhados
 	for sd in [-1.0, 1.0]:
@@ -256,8 +303,8 @@ func _decor() -> void:
 				"ferris": _ferris(p, y)
 				"windmill": _windmill(p, y)
 				"arch": pass
-				"stand", "floodlight", "column", "mushroom", "lavaspike": add.call(n, p, y + PI if n == "stand" else y, 1.0 if n in ["stand", "floodlight"] else 2.4)
-				_: add.call(n, p, y, 1.0)
+				"stand", "floodlight", "column", "mushroom", "lavaspike", "acacia": add.call(n, p, y + PI if n == "stand" else y, 1.0 if n in ["stand", "floodlight"] else (1.5 if n == "acacia" else 2.4))
+				_: add.call(n, p, y + (PI if n in ["igreja", "templo"] else 0.0), 1.0)
 			spot += 1; break
 	if "arch" in th.mark:
 		for k in 5: var i := int((k + .5) * M.n / 5.0); var a := Models.node("arch"); a.position = M.at(i, 0) - Vector3.UP * .3; a.rotation.y = M.yaw(i); a.scale = Vector3.ONE * ((M.wall[i] + 1.6) / 13.3); add_child(a)
@@ -275,7 +322,7 @@ func _decor() -> void:
 			for k in 3:
 				var jj := M.wrapi_(j + k * 3); var p := M.at(jj, sd * (M.wall[jj] + 1.0)); var clash := not t.in_cut(p, jj, -2.0).is_empty()
 				if not clash: add.call("arrow_sign", p, M.yaw(jj) + (PI if sd < 0 else 0.0) + (.35 if sd > 0 else -.35), 1.0)
-	var sway := ["palm_a", "palm_b", "oak_a", "oak_b", "oak_c", "pine_a", "pine_b", "pine_snow", "balloons"]
+	var sway := ["palm_a", "palm_b", "oak_a", "oak_b", "oak_c", "pine_a", "pine_b", "pine_snow", "balloons", "acacia"]
 	for key in put:
 		var n: String = key.get_slice("|", 0); var arr: Array = put[key]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Models.mesh(n); mm.instance_count = arr.size()
 		var ce := Vector3.ZERO

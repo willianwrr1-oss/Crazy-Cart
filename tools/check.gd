@@ -86,10 +86,10 @@ func _pad() -> void:
 ## PART=equilibrio D=0..3: colocação de um piloto mediano com carro compatível em cada copa.
 func _balance() -> void:
 	var d := int(OS.get_environment("D")); var n0 := maxi(1, int(OS.get_environment("N")))
-	for q in [[0, "faisca", {}, "rua"], [2, "faisca", {motor = 2, turbo = 1, susp = 1, cambio = 1}, "esporte"], [5, "trovao", {motor = 2, turbo = 2, susp = 2, cambio = 2, freio = 1}, "esporte"], [9, "imperador", {motor = 4, turbo = 4, susp = 4, cambio = 4, freio = 3}, "corrida"]]:
+	for q in [[0, "faisca", {}, "rua"], [2, "faisca", {motor = 2, turbo = 1, susp = 1, cambio = 1, aero = 1}, "esporte"], [5, "trovao", {motor = 2, turbo = 2, susp = 2, cambio = 2, freio = 1, aero = 2, dif = 2, chassi = 1}, "esporte"], [9, "imperador", {motor = 4, turbo = 4, susp = 4, cambio = 4, freio = 3, aero = 4, dif = 3, chassi = 3}, "corrida"]]:
 		var pl := []
 		for n in n0:
-			var tr: int = q[0] * 5 + n; Store.d.cur = q[1]; Store.d.cars[q[1]] = {parts = q[2], tyre = q[3], tyres = [], look = CarView.default_look(), own = {}}
+			var tr: int = Data.cup_track(int(q[0] * 14 / 9.0), n); Store.d.cur = q[1]; Store.d.cars[q[1]] = {parts = q[2], tyre = q[3], tyres = [], look = CarView.default_look(), own = {}}
 			var s := Sim.new(); s.setup(Track.make(tr), Race.grid({mode = "cup", track = tr, laps = 4, diff = d, tier = float(q[0])}), 4, d, n); s.autopilot = true; var h := s.human(); h.style = {bold = .5, atk = .5, curve = .7}
 			while not h.done and s.time < 300.0: s.step(); s.events.clear()
 			pl.append(h.place)
@@ -103,32 +103,43 @@ func _rules() -> void:
 	Store.d = Store.fresh(); Store.d.cash = 777; Store.save(); Store.d.cash = 888; Store.save(); ok(Store._read(Store.MAIN).cash == 888 and Store._read(Store.BACK).cash == 777, "progresso gravado com cópia de segurança")
 	var f := FileAccess.open(Store.MAIN, FileAccess.WRITE); f.store_string("lixo"); f.close(); Store.d = Store.fresh(); Store._ready(); ok(int(Store.d.cash) == 777 and Store.recovered, "arquivo danificado volta para a cópia")
 	# economia e desbloqueio
-	Store.d = Store.fresh(); ok(Store.d.tracks.size() == 10, "10 pistas abertas no início"); ok(Store.unlock_by_race(0, 3) == [10] and Store.unlock_by_race(1, 4) == [], "pódio abre a pista seguinte, 4º lugar não"); ok(Store.unlock_by_race(4, 2) == [] and Store.unlock_by_race(4, 1) == [14], "quinta pista da copa pede vitória")
-	Store.d = Store.fresh()
-	for c in 10:
-		ok(Store.cup_open(c), "%s abre com pódio na anterior" % Data.CUPS[c][0]); Store.d.cups[str(c)] = 3; Store.unlock_by_cup(c, 3)
-	ok(Store.d.tracks.size() == 50, "pódio em todas as copas abre as 50 pistas")
+	Store.d = Store.fresh(); ok(Store.d.tracks == [0, 1], "2 pistas abertas no início"); ok(Store.open_by(0, 1) == [] and Store.open_by(1, 4) == [] and Store.open_by(1, 3) == [2] and Store.open_by(2, 2) == [3], "pódio abre a pista seguinte, 4º lugar não")
+	for i in Data.TRACKS.size(): Store.open_by(i, 3)
+	ok(Store.d.tracks.size() == 70 and Data.TRACKS.size() == 70 and Data.THEMES.size() == 20 and Data.CUPS.size() == 15 and Data.CARS.size() == 12 and Data.PARTS.size() == 8, "70 pistas, 20 ambientes, 15 copas, 12 carros, 8 peças"); var used := {}; var th := {}
+	for c in Data.CUPS.size():
+		for k in Data.ROUNDS: used[Data.cup_track(c, k)] = true
+	for i in Data.TRACKS.size(): th[Data.TRACKS[i][1]] = true
+	ok(used.size() == 70 and th.size() == 20, "as copas passam pelas 70 pistas e todo ambiente tem pista"); Store.d.cups = {}; ok(Store.cup_open(0) and not Store.cup_open(1), "segunda copa fechada no início"); Store.d.cups["0"] = 3; ok(Store.cup_open(1) and not Store.cup_open(2), "pódio na copa abre a seguinte")
+	var wet := [0, 0, 0]
+	for i in Data.TRACKS.size():
+		for key in range(1, 40): var sk := Data.sky(i, key); wet[0] += int(sk.rain); wet[1] += int(sk.night); wet[2] += int(sk.rain and Data.THEMES[Data.TRACKS[i][1]].surf == "areia")
+	ok(wet[0] > 400 and wet[1] > 800 and wet[2] == 0, "chuva e noite sorteadas, nunca chuva na areia %s" % [wet])
+	for i in Data.TRACKS.size(): var mp := UI.raw_map(Track.make(i)); ok(mp.pts.size() == Screens.trk(i).pts.size() and absf(mp.len - Screens.trk(i).len) < 1.0, "mapa pronto da pista %d confere" % (i + 1)) if i % 7 == 0 else null
+	# progresso da 1.5.0
+	Store.d = Store.fresh(); Store.d.erase("v16"); Store.d.tracks = range(10); Store.d.res = {"0": {place = 2}, "1": {place = 1, best = 31.5}, "4": {place = 3}, "6": {place = 7}}; Store.d.cups = {"3": 1}; Store.d.run = {cup = 3, round = 2, pts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 27]}; Store._to_16()
+	ok(Store.res(6).place == 3 and Store.res(1).best == 31.5 and Store.has_track(7) and Store.has_track(2) and not Store.has_track(8) and not Store.has_track(4) and Store.d.cups == {"4": 1} and int(Store.d.run.cup) == 4, "progresso da 1.5.0 convertido %s" % [Store.d.tracks])
 	# campeonato inteiro
 	Store.d = Store.fresh(); Store.d.run = {cup = 0, round = 0, pts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}; var o := {}
-	for k in 5:
-		var order := [{id = 9}] + range(9).map(func(i): return {id = i}); o = m.settle({order = order, me = {place = 1, t = 100.0, best = 30.0 - k, coins = 10, over = 5, hits = 1, taken = 0, minis = 2, top = 190.0}, cfg = {mode = "cup", cup = 0, round = k, track = k, laps = 4, diff = 1, tier = 0.0}})
-	ok(o.get("cup_place", 0) == 1 and o.final[0].pts == 75 and Store.d.run.is_empty() and Store.d.stats.cups == 1, "cinco vitórias dão o título com 75 pontos"); ok(Store.cup_open(1) and Store.d.tracks.size() == 15, "título abre pistas e a copa seguinte")
+	for k in 8:
+		var order := [{id = 9}] + range(9).map(func(i): return {id = i}); o = m.settle({order = order, me = {place = 1, t = 100.0, best = 40.0 - k, coins = 10, over = 5, hits = 1, taken = 0, minis = 2, top = 190.0}, cfg = {mode = "cup", cup = 0, round = k, track = k, laps = 4, diff = 1, tier = 0.0}})
+	ok(o.get("cup_place", 0) == 1 and o.final[0].pts == 120 and Store.d.run.is_empty() and Store.d.stats.cups == 1, "oito vitórias dão o título com 120 pontos"); ok(Store.cup_open(1) and Store.d.tracks.size() == 9, "vitórias abrem pistas e a copa seguinte")
 	# dificuldade fixa: rivais da última copa com o nível da primeira
-	var fx := Race.grid({mode = "cup", track = 49, laps = 4, diff = 1, tier = 0.0}); var gr := Race.grid({mode = "cup", track = 49, laps = 4, diff = 1, tier = 9.0}); ok(range(9).all(func(q): return int(fx[q].parts.motor) <= 1 and int(gr[q].parts.motor) >= 3), "nível inicial até o fim mantém os rivais da primeira copa")
+	var fx := Race.grid({mode = "cup", track = 69, laps = 4, diff = 1, tier = 0.0}); var gr := Race.grid({mode = "cup", track = 69, laps = 4, diff = 1, tier = 9.0}); ok(range(9).all(func(q): return int(fx[q].parts.motor) <= 1 and int(gr[q].parts.motor) >= 3), "nível inicial até o fim mantém os rivais da primeira copa")
 	Store.d.run = {}; var lone: Dictionary = m.settle({order = [{id = 9}], me = {place = 2, t = 90.0, best = 0.0, coins = 0, over = 0, hits = 0, taken = 1, minis = 0, top = 1.0}, cfg = {mode = "cup", cup = 0, round = 0, track = 0, laps = 4, diff = 1, tier = 0.0}}); ok(lone.total > 0 and not lone.has("pts"), "corrida de copa abandonada não quebra o resultado")
 	# compra e efeito das peças
-	var a := Data.stats("faisca", {}); var b := Data.stats("faisca", {motor = 5, turbo = 4, susp = 4, cambio = 4, freio = 3}, "corrida"); ok(b.vmax > a.vmax + 15 and b.acc > a.acc + 3 and b.turn > a.turn and b.brake > a.brake and b.grip[0] > a.grip[0], "peças mudam o desempenho")
+	var a := Data.stats("faisca", {}); var b := Data.stats("faisca", {motor = 5, turbo = 4, susp = 4, cambio = 4, freio = 3, aero = 4, dif = 4, chassi = 4}, "corrida"); for pk in Data.PARTS: ok(str(Data.stats("faisca", {pk: 1})) != str(a), "peça %s muda o carro" % pk)
+	ok(b.vmax > a.vmax + 15 and b.acc > a.acc + 3 and b.turn > a.turn and b.brake > a.brake and b.grip[0] > a.grip[0], "peças mudam o desempenho")
 	Store.d.cash = 100; ok(not Store.spend(101) and Store.spend(100) and int(Store.d.cash) == 0, "compra exige saldo")
 	# corrida interrompida: a restaurada segue igual à original
 	var cfg := {mode = "quick", track = 9, laps = 4, diff = 2, tier = 3.0}; var t := Track.make(9); var s := Sim.new(); s.setup(t, Race.grid(cfg), 4, 2, 99); s.autopilot = true
 	while s.time < 40.0: s.step(); s.events.clear()
-	Store.save_race({ver = 1, cfg = cfg, sim = s.save()}); var l := Store.load_race(); ok(not l.is_empty(), "corrida salva"); var z := Sim.new(); z.restore(Track.make(9), l.sim); z.autopilot = true
+	Store.save_race({ver = 2, cfg = cfg, sim = s.save()}); var l := Store.load_race(); ok(not l.is_empty(), "corrida salva"); var z := Sim.new(); z.restore(Track.make(9), l.sim); z.autopilot = true
 	for i in 1200: s.step(); z.step(); s.events.clear(); z.events.clear()
 	var same := true
 	for i in 10: if s.karts[i].pos.distance_to(z.karts[i].pos) > .01 or s.karts[i].place != z.karts[i].place or s.karts[i].coins != z.karts[i].coins: same = false
 	ok(same and absf(s.time - z.time) < .001, "corrida retomada segue idêntica por mais 20 s")
 	var old: Dictionary = l.sim.duplicate(true); old.karts[0].item = "casco_vermelho"; var zz := Sim.new(); zz.restore(Track.make(9), old); ok(zz.karts[0].item == "melao_amarelo", "corrida salva antes dos melões ainda abre")
-	Store.save_race({ver = 1, cfg = cfg, sim = s.save()}); f = FileAccess.open(Store.RACE[1 - Store._slot], FileAccess.READ_WRITE); f.seek(200); f.store_32(0xDEAD); f.close(); ok(absf(Store.load_race().sim.time - l.sim.time) < .01, "corrida danificada usa a gravação anterior"); Store.clear_race(); ok(Store.load_race().is_empty(), "corrida apagada ao terminar")
+	Store.save_race({ver = 2, cfg = cfg, sim = s.save()}); f = FileAccess.open(Store.RACE[1 - Store._slot], FileAccess.READ_WRITE); f.seek(200); f.store_32(0xDEAD); f.close(); ok(absf(Store.load_race().sim.time - l.sim.time) < .01, "corrida danificada usa a gravação anterior"); Store.clear_race(); ok(Store.load_race().is_empty(), "corrida apagada ao terminar")
 	# pausa congela tudo
 	m.launch(cfg)
 	while m.race == null or not m.race.is_processing(): await frames(1)
@@ -144,8 +155,34 @@ func _rules() -> void:
 			q.step()
 			for e in q.events: seen[e.t] = seen.get(e.t, 0) + 1
 			q.events.clear()
-		var need: String = {melao_verde = "gone", melao_verde3 = "gone", melao_amarelo = "gone", melao_azul = "boom", oleo = "gone", bomba = "boom", raio = "zap"}.get(it, "use")
+		var need: String = {melao_verde = "gone", melao_verde3 = "gone", melao_amarelo = "gone", melao_azul = "boom", caveira = "gone", oleo = "gone", bomba = "boom", raio = "zap"}.get(it, "use")
 		ok(seen.has("use") and seen.get(need, 0) > 0 and (it != "escudo" or was_shield) and (it != "ima" or was_mag) and (not it in ["turbo", "mega"] or was_boost), "item %s funciona (%s)" % [it, need])
+	# garagem: carro comprado não substitui o anterior, e cada um guarda as próprias peças
+	var keep: Dictionary = Store.d.duplicate(true); Store.d.cash = 999999; Store.d.cars = {faisca = {parts = {motor = 2}, tyre = "rua", tyres = ["rua"], look = CarView.default_look(), own = {}}}; Store.d.cur = "faisca"
+	for id in ["zangao", "duna"]: Store.d.cars[id] = {parts = {}, tyre = "rua", tyres = ["rua"], look = CarView.default_look(), own = {}}; Store.d.cur = id
+	Store.save(); var bk = Store._read(Store.MAIN); ok(bk.cars.size() == 3 and bk.cur == "duna", "carros comprados ficam todos na garagem")
+	Store.d.cur = "faisca"; ok(int(Store.car().parts.motor) == 2, "carro antigo volta com as peças dele"); Store.d = keep; Store.save()
+	# registro de falha
+	Store.mark("montando teste"); Store._check_crash(); ok("montando teste" in Store.crashed and "montando teste" in Store.report(), "fechamento inesperado fica registrado")
+	Store.mark("x"); Store.mark(""); Store._check_crash(); ok(Store.crashed == "", "saída normal não conta como falha")
+	# caveira: acerta o próximo carro de qualquer distância, na pista com ponte, mesmo pulando; em 1º vai no 2º; escudo segura
+	for q in [[0, 5, false, false], [5, 5, true, false], [58, 9, true, false], [0, 1, false, false], [33, 4, false, true]]:
+		var z2 := Sim.new(); z2.setup(Track.make(q[0]), Race.grid({mode = "quick", track = q[0], laps = 4, diff = 1, tier = 2.0}), 4, 1, 3); z2.autopilot = true
+		while z2.time < 14.0: z2.step(); z2.events.clear()
+		var P2 := z2.track.main; var by: Kart = null; var t2: Kart = null
+		for k in z2.karts: k.item = ""; k.roul_t = 0.0; if k.place == q[1]: by = k
+		for k in z2.karts: if k.place == (q[1] - 1 if q[1] > 1 else 2): t2 = k
+		for bx in z2.box_t.size(): z2.box_t[bx] = 99.0
+		z2.shots.clear()
+		# põe o alvo a 40% da volta de distância
+		var far := P2.wrapi_(by.idx + int(P2.n * .4) * (1 if q[1] > 1 else -1)); t2.pos = P2.at(far, 0.0); t2.idx = far; t2.pid = 0; t2.s = far * Track.DS; t2.yaw = P2.yaw(far); t2.vel = t2.fwd() * 40.0; t2.inv_t = 0.0; t2.spin_t = 0.0; t2.shield_t = 99.0 if q[3] else 0.0
+		var was := t2.taken; by.item = "caveira"; by.item_n = 1; by.spin_t = 0.0; z2.use_item(by); var got := ""; var t0 := z2.time
+		while z2.time < t0 + 30.0 and got == "":
+			if q[2]: t2.jump_q = .1
+			z2.step()
+			for e in z2.events: if e.k == t2 and e.t in ["hit", "block"]: got = e.t
+			z2.events.clear()
+		ok(got == ("block" if q[3] else "hit"), "caveira do %dº na pista %d: %s em %.1f s" % [q[1], q[0] + 1, got, z2.time - t0])
 	# poça de óleo: roda dois carros e some; banana de corrida antiga vira óleo
 	var w := Sim.new(); w.setup(Track.make(0), Race.grid({mode = "quick", track = 0, laps = 4, diff = 1, tier = 0.0}), 4, 1, 3); w.time = 5.0; var hits := 0
 	w.oils.append({pos = w.karts[0].pos, by = 9, age = 2.0, id = 1})
@@ -165,10 +202,10 @@ func _rules() -> void:
 		for tb in ["Gráficos", "Áudio", "Controles", "Jogabilidade", "Sistema"]: m.scr._tab = tb; m.scr.settings(); await frames(2)
 	Store.d.set.lang = "pt"; ok(true, "todas as telas abertas nos três idiomas")
 func _tracks() -> void:
-	var a := 0; var b := 49; var rg := OS.get_environment("R")
+	var a := 0; var b := 69; var rg := OS.get_environment("R")
 	if rg != "": a = int(rg.get_slice("-", 0)); b = int(rg.get_slice("-", 1))
 	for i in range(a, b + 1):
-		var info := Data.track(i); var t := Track.make(i); var tier := float(i / 5); var s := Sim.new(); s.setup(t, Race.grid({mode = "cup", track = i, laps = info.laps, diff = 1, tier = tier}), info.laps, 1, 40 + i); s.autopilot = true; var c := {}; var laps := {}
+		var info := Data.track(i); var sk := Data.sky(i, 7); var t := Track.make(i, sk); var tier := i * 9.0 / 69.0; var s := Sim.new(); s.setup(t, Race.grid({mode = "cup", track = i, laps = info.laps, diff = 1, tier = tier, sky = sk}), info.laps, 1, 40 + i); s.autopilot = true; var c := {}; var laps := {}
 		var maxd := 0.0
 		while not s.over and s.time < 420.0:
 			s.step()
@@ -178,7 +215,7 @@ func _tracks() -> void:
 			s.events.clear()
 			for k in s.karts: maxd = maxf(maxd, absf(k.pos.y - t.ground(k.pos, k.pid, k.idx)))
 		var o := s.karts.duplicate(); o.sort_custom(func(x, y): return x.place < y.place); var laps_ok := range(10).all(func(q): return laps.get(q, 0) == info.laps - 1)
-		ok(s.finished == 10 and laps_ok and o[9].done_t < 260.0 and o[0].done_t > 95.0, "%2d %-22s %.0f a %.0f s, volta %.1f, muros %d, resgates %d, acertos %d, atalhos %d, salto %.1f m" % [i + 1, info.name, o[0].done_t, o[9].done_t, o[0].best, c.get("wall", 0), c.get("reset", 0), c.get("hit", 0), s.karts.filter(func(k): return k.want_cut).size(), maxd])
+		ok(s.finished == 10 and laps_ok and o[9].done_t < 260.0 and o[0].done_t > 95.0, "%2d %-22s %s %.0f a %.0f s, volta %.1f, muros %d, resgates %d, acertos %d, atalhos %d, salto %.1f m" % [i + 1, info.name, ("N" if sk.night else "D") + ("c" if sk.rain else "-") + ("P" if not t.bridge.is_empty() else " "), o[0].done_t, o[9].done_t, o[0].best, c.get("wall", 0), c.get("reset", 0), c.get("hit", 0), s.karts.filter(func(k): return k.want_cut).size(), maxd])
 
 ## Pulo sobre óleo, obstáculo e melão; ré solta junto com o botão e nunca fica presa.
 func _jump_and_reverse() -> void:

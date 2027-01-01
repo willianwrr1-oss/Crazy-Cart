@@ -1,7 +1,7 @@
 {
-"%d de 5 corridas disputadas": [
-"%d of 5 races done",
-"%d de 5 carreras disputadas"
+"%d de 8 corridas disputadas": [
+"%d of 8 races done",
+"%d de 8 carreras disputadas"
 ],
 "%d voltas": [
 "%d laps",
@@ -19,9 +19,9 @@
 "%s in the championship",
 "%s en el campeonato"
 ],
-"%s · corrida %d de 5": [
-"%s · race %d of 5",
-"%s · carrera %d de 5"
+"%s · corrida %d de 8": [
+"%s · race %d of 8",
+"%s · carrera %d de 8"
 ],
 "A corrida fica salva para continuar depois.": [
 "Your race is saved so you can finish it later.",
@@ -203,9 +203,9 @@
 "Race",
 "Correr"
 ],
-"Corrida %d de 5": [
-"Race %d of 5",
-"Carrera %d de 5"
+"Corrida %d de 8": [
+"Race %d of 8",
+"Carrera %d de 8"
 ],
 "Corrida limpa": [
 "Clean race",
@@ -1782,5 +1782,225 @@
 "Toque na tela": [
 "Touch screen",
 "Pantalla táctil"
+],
+"Termine a %s entre os três primeiros, no torneio ou no jogo rápido": [
+"Finish %s in the top three, in the tournament or a quick race",
+"Termina %s entre los tres primeros, en el torneo o en la partida rápida"
+],
+"Dia": [
+"Day",
+"Día"
+],
+"Noite": [
+"Night",
+"Noche"
+],
+"Nevando": [
+"Snowing",
+"Nevando"
+],
+"Tempo seco": [
+"Dry weather",
+"Tiempo seco"
+],
+"Com chuva, o pneu de chuva segura em qualquer piso. O clima aparece antes da largada.": [
+"In the rain, rain tires grip on any surface. The weather is shown before the start.",
+"Con lluvia, el neumático de lluvia agarra en cualquier piso. El clima aparece antes de la salida."
+],
+"Tatu": [
+"Armadillo",
+"Armadillo"
+],
+"Raposa": [
+"Fox",
+"Zorro"
+],
+"Tornado": [
+"Tornado",
+"Tornado"
+],
+"Titã": [
+"Titan",
+"Titán"
+],
+"Casco largo: aguenta pancada e anda bem na terra": [
+"Wide shell: takes hits and runs well on dirt",
+"Caparazón ancho: aguanta golpes y anda bien en tierra"
+],
+"Cupê arisco, carrega o miniturbo num instante": [
+"Lively coupe that charges mini-turbos in no time",
+"Cupé nervioso, carga el miniturbo en un instante"
+],
+"Arranque brutal e frente afiada": [
+"Brutal launch and a sharp front end",
+"Arranque brutal y frente afilado"
+],
+"Máquina gigante de corrida: velocidade e força": [
+"Giant racing machine: speed and muscle",
+"Máquina gigante de carreras: velocidad y fuerza"
+],
+"Aerodinâmica": [
+"Aerodynamics",
+"Aerodinámica"
+],
+"Velocidade final e firmeza em alta": [
+"Top speed and high-speed grip",
+"Velocidad punta y firmeza en alta"
+],
+"Diferencial": [
+"Differential",
+"Diferencial"
+],
+"Derrapagem e tração na saída da curva": [
+"Drifting and traction out of corners",
+"Derrape y tracción a la salida de la curva"
+],
+"Chassi": [
+"Chassis",
+"Chasis"
+],
+"Peso nas batidas e recuperação rápida": [
+"Weight in crashes and quick recovery",
+"Peso en los choques y recuperación rápida"
+],
+"Assoalho liso": [
+"Flat floor",
+"Fondo plano"
+],
+"Defletores": [
+"Deflectors",
+"Deflectores"
+],
+"Difusor": [
+"Diffuser",
+"Difusor"
+],
+"Aberto": [
+"Open",
+"Abierto"
+],
+"Autoblocante": [
+"Limited slip",
+"Autoblocante"
+],
+"Eletrônico": [
+"Electronic",
+"Electrónico"
+],
+"De série": [
+"Standard",
+"De serie"
+],
+"Soldado": [
+"Seam-welded",
+"Soldado"
+],
+"Gaiola leve": [
+"Light cage",
+"Jaula ligera"
+],
+"Alumínio": [
+"Aluminum",
+"Aluminio"
+],
+"Fibra de carbono": [
+"Carbon fiber",
+"Fibra de carbono"
+],
+"Dunas e lagoas": [
+"Dunes and lagoons",
+"Dunas y lagunas"
+],
+"Cânion de terra": [
+"Dirt canyon",
+"Cañón de tierra"
+],
+"Savana": [
+"Savanna",
+"Sabana"
+],
+"Centro da cidade": [
+"Downtown",
+"Centro de la ciudad"
+],
+"Bairro histórico": [
+"Old town",
+"Barrio histórico"
+],
+"Selva tropical": [
+"Tropical jungle",
+"Selva tropical"
+],
+"Aeroporto": [
+"Airport",
+"Aeropuerto"
+],
+"Geleira": [
+"Glacier",
+"Glaciar"
+],
+"Com ponte": [
+"With bridge",
+"Con puente"
+],
+"Ruas da cidade": [
+"City streets",
+"Calles de la ciudad"
+],
+"Copa Sertão": [
+"Backcountry Cup",
+"Copa Sertón"
+],
+"Copa Metrópole": [
+"Metropolis Cup",
+"Copa Metrópolis"
+],
+"Copa Aventura": [
+"Adventure Cup",
+"Copa Aventura"
+],
+"Copa Tempestade": [
+"Storm Cup",
+"Copa Tormenta"
+],
+"Copa Lendária": [
+"Legend Cup",
+"Copa Legendaria"
+],
+"Copa Suprema": [
+"Supreme Cup",
+"Copa Suprema"
+],
+"Desbloqueie as 70 pistas": [
+"Unlock all 70 tracks",
+"Desbloquea las 70 pistas"
+],
+"Caveira": [
+"Skull",
+"Calavera"
+],
+"• A caveira persegue o carro da frente de qualquer distância. Só o escudo segura.": [
+"• The skull chases the car ahead from any distance. Only a shield stops it.",
+"• La calavera persigue al auto de adelante desde cualquier distancia. Solo el escudo la detiene."
+],
+"Copiar relatório": [
+"Copy report",
+"Copiar informe"
+],
+"Copiar relatório de falha": [
+"Copy crash report",
+"Copiar informe de fallo"
+],
+"Usar gráficos mais leves": [
+"Use lighter graphics",
+"Usar gráficos más ligeros"
+],
+"O jogo fechou sozinho": [
+"The game closed unexpectedly",
+"El juego se cerró solo"
+],
+"Seu progresso está salvo. Se acontecer de novo, copie o relatório e envie para quem mantém o jogo: ele diz em que ponto parou.": [
+"Your progress is saved. If it happens again, copy the report and send it to the game's developer: it shows where it stopped.",
+"Tu progreso está guardado. Si vuelve a pasar, copia el informe y envíalo a quien mantiene el juego: indica dónde se detuvo."
 ]
 }

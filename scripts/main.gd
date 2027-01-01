@@ -30,6 +30,10 @@ func _intro() -> void:
 	if OS.has_feature("mobile"): upd.check()
 	if Store.recovered: scr.dialog(UI.L("Progresso recuperado"), UI.L("O arquivo principal estava danificado. O jogo voltou para a cópia de segurança mais recente."), [[UI.L("Certo"), func(): pass, "main"]])
 	elif Store.d.first: scr.welcome()
+	elif Store.crashed != "":
+		var b := [[UI.L("Copiar relatório"), scr.copy_report, "dark"], [UI.L("Continuar"), func(): pass, "main"]]
+		if int(Store.opt("gfx")) > 1: b.push_front([UI.L("Usar gráficos mais leves"), func(): Store.put("gfx", 1); Store.put("shadow", mini(1, int(Store.opt("shadow")))), "gold"])
+		scr.dialog(UI.L("O jogo fechou sozinho"), UI.L("Seu progresso está salvo. Se acontecer de novo, copie o relatório e envie para quem mantém o jogo: ele diz em que ponto parou."), b)
 
 func _notification(w: int) -> void: if w == NOTIFICATION_WM_GO_BACK_REQUEST: go_back()
 ## Parte da tela em que o controle navega; nulo durante a corrida.
@@ -88,22 +92,27 @@ func part_tier() -> float:
 	for p in c.parts: s += float(c.parts[p])
 	var i := 0
 	for q in Data.CARS.size(): if Data.CARS[q].id == Store.d.cur: i = q
-	return clampf(s * .30 + i * .55, 0.0, 9.0)
-func start_quick(track: int, laps: int) -> void: launch({mode = "quick", track = track, laps = laps, diff = int(Store.opt("diff")), tier = part_tier()})
+	return clampf(s * .19 + i * .36, 0.0, 9.0)
+func start_quick(track: int, laps: int) -> void: launch({mode = "quick", track = track, laps = laps, diff = int(Store.opt("diff")), tier = part_tier(), sky = Store.sky(track)})
 func start_cup() -> void:
-	var r: Dictionary = Store.d.run; var c := int(r.cup); var tr := c * 5 + int(r.round); launch({mode = "cup", cup = c, round = int(r.round), track = tr, laps = Data.track(tr).laps, diff = int(r.get("diff", Store.opt("diff"))), tier = 0.0 if r.get("fixed", false) else float(c)})
+	var r: Dictionary = Store.d.run; var c := int(r.cup); var tr := Data.cup_track(c, int(r.round)); launch({mode = "cup", cup = c, round = int(r.round), track = tr, laps = Data.track(tr).laps, diff = int(r.get("diff", Store.opt("diff"))), tier = 0.0 if r.get("fixed", false) else c * 9.0 / (Data.CUPS.size() - 1), sky = Store.cup_sky(c, int(r.round))})
+var _busy := false
 func launch(cfg: Dictionary, saved := {}) -> void:
-	await scr.loading(cfg); want_stage(false)
+	if _busy: return                     # dois toques seguidos não podem montar duas corridas
+	_busy = true; await scr.loading(cfg); want_stage(false)
 	if race: race.queue_free(); await get_tree().process_frame
+	var tag := "%s, pista %d (%s)" % [cfg.mode + (" corrida %d" % (int(cfg.round) + 1) if cfg.has("round") else ""), int(cfg.track) + 1, Data.track(cfg.track).name]; Store.mark("montando " + tag)
 	race = Race.new(); race.setup(cfg, saved); race.process_mode = Node.PROCESS_MODE_PAUSABLE
 	race.finished.connect(_done); race.restart.connect(func(): launch(cfg)); race.quit_menu.connect(func(): leave_race(); home())
 	add_child(race); cur = "race"; back = Callable(); race.set_process(false)
-	for i in 3: await get_tree().process_frame
+	Store.mark("preparando " + tag); await race.prewarm(); _busy = false
+	if race == null: return
+	Store.mark("correndo " + tag)
 	if page:
 		var p := page; page = null; var t := create_tween(); t.tween_property(p, "modulate:a", 0.0, .3); t.tween_callback(p.queue_free)
 	if race: race.set_process(true)
 func leave_race() -> void:
-	if race: race.queue_free(); race = null
+	if race: race.queue_free(); race = null; Store.mark("")
 func resume_saved() -> void:
 	var s := Store.load_race()
 	if s.is_empty(): home(); return
@@ -127,17 +136,17 @@ func settle(r: Dictionary) -> Dictionary:
 	tr.place = mini(int(tr.get("place", 99)), me.place)
 	if cup: tr.cup = mini(int(tr.get("cup", 99)), me.place)
 	Store.d.res[str(int(c.track))] = tr
-	st.races += 1; st.wins += int(me.place == 1); st.podiums += int(me.place <= 3); st.coins += me.coins; st.overtakes += me.over; st.hits += me.hits; st.minis += me.minis; st.time += me.t; st.km += Track.make(c.track).length * c.laps * .003; st.top = maxf(st.top, me.top)
-	Store.earn(o.total)
+	st.races += 1; st.wins += int(me.place == 1); st.podiums += int(me.place <= 3); st.coins += me.coins; st.overtakes += me.over; st.hits += me.hits; st.minis += me.minis; st.time += me.t; st.km += float(Screens.trk(c.track).len) * c.laps * .003; st.top = maxf(st.top, me.top)
+	Store.earn(o.total); o.open = Store.open_by(int(c.track), me.place)
 	if cup:
-		o.open = Store.unlock_by_race(c.track, me.place); var run: Dictionary = Store.d.run; o.pts = Data.POINTS[me.place - 1]
+		var run: Dictionary = Store.d.run; o.pts = Data.POINTS[me.place - 1]
 		for q in r.order: run.pts[int(q.id)] = int(run.pts[int(q.id)]) + Data.POINTS[r.order.find(q)]
 		run.round = int(run.round) + 1
-		if int(run.round) >= 5:
+		if int(run.round) >= Data.ROUNDS:
 			var rank := standings(); var pl := 1
 			for i in rank.size(): if rank[i].id == 9: pl = i + 1
-			var k := str(int(c.cup)); var first := int(Store.d.cups.get(k, 99)) > 1 and pl == 1; Store.d.cups[k] = mini(int(Store.d.cups.get(k, 99)), pl); o.cup_place = pl; o.open.append_array(Store.unlock_by_cup(int(c.cup), pl))
-			o.cup_prize = int([9000, 5500, 3500, 2000, 1500, 1000, 800, 600, 500, 400][pl - 1] * Data.CUPS[int(c.cup)][1] / 100.0) * 100; Store.earn(o.cup_prize)
+			var k := str(int(c.cup)); var first := int(Store.d.cups.get(k, 99)) > 1 and pl == 1; Store.d.cups[k] = mini(int(Store.d.cups.get(k, 99)), pl); o.cup_place = pl
+			o.cup_prize = int([14000, 8500, 5500, 3200, 2400, 1600, 1200, 1000, 800, 600][pl - 1] * Data.CUPS[int(c.cup)][1] / 100.0) * 100; Store.earn(o.cup_prize)
 			if first: st.cups += 1
 			o.final = rank; Store.d.run = {}
 	o.goals = Store.check_goals(); Store.touch(); Store.save(); return o

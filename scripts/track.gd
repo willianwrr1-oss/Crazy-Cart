@@ -30,7 +30,7 @@ class Path:
 	func locate_all(p: Vector3) -> int:
 		var b := 0; var bd := INF
 		for i in range(0, n, 3):
-			var d := Vector2(p.x - pos[i].x, p.z - pos[i].z).length_squared()
+			var d := Vector2(p.x - pos[i].x, p.z - pos[i].z).length_squared() + pow(maxf(0.0, absf(p.y - pos[i].y) - 2.5), 2) * 9.0   # a altura separa a ponte da pista de baixo
 			if d < bd: bd = d; b = i
 		return locate(p, b)
 	func lat(p: Vector3, i: int) -> float: return (p.x - pos[i].x) * right[i].x + (p.z - pos[i].z) * right[i].z
@@ -54,15 +54,33 @@ var obst: Array = []       # {pos, r, model, yaw} parados
 var movers: Array = []     # {i, amp, w, ph, r} atravessam a pista
 var attempts := 0
 var clockwise := true
+var sky := {}              # {night, rain}
+var bridge := {}           # {over, under}: amostras em que a pista passa por cima e por baixo de si mesma
+const SPAN := 30           # amostras de viaduto para cada lado do cruzamento
 
-static func make(id: int) -> Track:
-	var t := Track.new(); t._gen(id); return t
+static func make(id: int, sk := {}) -> Track:
+	var t := Track.new(); t.sky = sk; t._gen(id); return t
+func on_bridge(i: int, more := 0) -> bool: return not bridge.is_empty() and absi(wrapi(i - int(bridge.over) + main.n / 2, 0, main.n) - main.n / 2) <= SPAN + more
+func under_bridge(i: int, more := 0) -> bool: return not bridge.is_empty() and absi(wrapi(i - int(bridge.under) + main.n / 2, 0, main.n) - main.n / 2) <= 14 + more
+
+## Ajusta céu, luz e piso para noite, chuva ou neve caindo.
+func _weather() -> void:
+	var th: Dictionary = theme.duplicate(true); var dark: bool = float(th.get("stars", 0.0)) > 0.0; var mix := func(a, b: String, k: float) -> String: return "#" + Color(str(a)).lerp(Color(b), k).to_html(false)
+	if sky.get("night", false) and not dark:
+		th.sky = [mix.call(th.sky[0], "#050b28", .93), mix.call(th.sky[1], "#22306c", .82)]; th.sun = "#a9bcff"; th.sune = .62; th.sunrot = [-52, th.sunrot[1]]; th.amb = .8; th.fog = mix.call(th.fog, "#141d4a", .84); th.clouds = float(th.clouds) * .5; th.stars = 1.0; th.glow = true
+		th.near = th.near + ["lamp", "lamp"]; dark = true
+		for q in [["ground", .52], ["ground2", .52], ["wall", .34], ["road", .25]]: th[q[0]] = mix.call(th[q[0]], "#18203c", q[1])
+	if sky.get("rain", false):
+		var snow: bool = th.surf in ["neve", "gelo"]; var grey := "#131a33" if dark else ("#b9c9d8" if snow else "#7b8b9b")
+		th.sky = [mix.call(th.sky[0], grey, .72), mix.call(th.sky[1], "#c3ccd4" if not dark else "#1e2950", .65)]; th.fog = mix.call(th.fog, "#a9b6c1" if not dark else "#161e44", .7); th.sune = float(th.sune) * (.55 if not dark else .8); th.sun = mix.call(th.sun, "#dfe6ee", .6); th.clouds = 1.0; th.stars = 0.0 if dark else th.get("stars", 0.0)
+		th["snow" if snow else "rain"] = true; th.damp = true
+	th.surf = Data.surf(int(info.id), sky); theme = th
 
 func _gen(id: int) -> void:
-	info = Data.track(id); theme = Data.THEMES[info.theme]; shape = Data.SHAPES[info.shape]
+	info = Data.track(id); theme = Data.THEMES[info.theme]; shape = Data.SHAPES[info.shape]; _weather()
 	var first: int = Data.TRIES[id] if id < Data.TRIES.size() else 0
 	for k in range(first, 900):
-		attempts = k; cuts = []
+		attempts = k; cuts = []; bridge = {}
 		if not _outline(info.seed + k * 1009, 1.0 - minf(.7, k * .008)): continue
 		if shape.cut > 0:
 			_find_cuts(int(shape.cut))
@@ -76,7 +94,7 @@ func _outline(sd: int, soft: float) -> bool:
 	var rng := RandomNumberGenerator.new(); rng.seed = sd
 	# contorno de um conjunto de células: rende grampos, "U" e retas opostas, como em autódromo de verdade
 	var per: int = shape.per[rng.randi() % shape.per.size()]
-	var poly := _cells(per, rng)
+	var two: bool = shape.get("bridge", false); var poly := _eight(per, rng) if two else _cells(per, rng)
 	if poly.is_empty(): return false
 	var jit: float = shape.jit * soft; var sx: float = shape.sx; var rot := rng.randf() * TAU; var skew := rng.randf_range(-.25, .25)
 	var pts: Array[Vector2] = []
@@ -119,16 +137,30 @@ func _outline(sd: int, soft: float) -> bool:
 	var worst := 0.0
 	for c in cv: worst = maxf(worst, absf(c))
 	if worst > 1.0 / 18.0: return false
+	# pista em oito: acha o cruzamento, que precisa ser quase em ângulo reto
+	var x1 := -1; var x2 := -1
+	if two:
+		for i in range(0, n, 2):
+			for j in range(i + 60, n, 2):
+				if n - (j - i) < 60 or pl[i].distance_squared_to(pl[j]) > 36.0: continue
+				if Geometry2D.segment_intersects_segment(pl[i], pl[(i + 2) % n], pl[j], pl[(j + 2) % n]) != null:
+					if x1 >= 0: return false
+					x1 = i; x2 = j
+		if x1 < 0: return false
+		var da := (pl[(x1 + 4) % n] - pl[posmod(x1 - 4, n)]).normalized(); var db := (pl[(x2 + 4) % n] - pl[posmod(x2 - 4, n)]).normalized()
+		if absf(da.dot(db)) > .42: return false
 	# trechos distantes na volta não podem se encostar
 	for i in range(0, n, 6):
 		for j in range(i + 45, n, 6):
 			if mini(j - i, n - (j - i)) < 45: continue
+			if two and ((absi(i - x1) < 48 and absi(j - x2) < 48) or mini(absi(i - x1), n - absi(i - x1)) < 48 and mini(absi(j - x2), n - absi(j - x2)) < 48): continue
 			if pl[i].distance_squared_to(pl[j]) < 44.0 * 44.0: return false
 	# largada na melhor reta
 	var best := 0; var bv := INF
 	for i in range(0, n, 4):
 		var s := 0.0
 		for q in range(-42, 30, 2): s += absf(cv[posmod(i + q, n)]) * (1.0 if q < 24 else .5)
+		if two and mini(mini(absi(i - x1), n - absi(i - x1)), mini(absi(i - x2), n - absi(i - x2))) < 110: continue
 		if s < bv: bv = s; best = i
 	var P := Path.new(); P.n = n
 	var ys := PackedFloat32Array(); ys.resize(n)
@@ -141,7 +173,18 @@ func _outline(sd: int, soft: float) -> bool:
 		for i in n: y2[i] = (ys[posmod(i - 3, n)] + ys[i] * 2.0 + ys[(i + 3) % n]) * .25
 		ys = y2
 	for i in n: ms = maxf(ms, absf(ys[(i + 1) % n] - ys[i]) / DS)
-	var sc := minf(1.0, .15 / maxf(ms, .001))
+	var sc := minf(1.0, (.15 if not two else .055) / maxf(ms, .001))
+	if two:
+		# sobe o viaduto e abaixa a pista de baixo até sobrar altura para o carro e a câmera
+		var o := posmod(x1 - best, n); var u := posmod(x2 - best, n)
+		if rng.randf() < .5: var t := o; o = u; u = t
+		if ys[o] < ys[u]: var t := o; o = u; u = t
+		for i in n: ys[i] *= sc
+		sc = 1.0; var need := maxf(0.0, 8.4 - (ys[o] - ys[u]))
+		for i in n:
+			var do_ := absi(wrapi(i - o + n / 2, 0, n) - n / 2) * DS; var du := absi(wrapi(i - u + n / 2, 0, n) - n / 2) * DS
+			ys[i] += need * .68 * (1.0 - smoothstep(20.0, 112.0, do_)) - need * .32 * (1.0 - smoothstep(16.0, 80.0, du))
+		bridge = {over = o, under = u}
 	var wp := rng.randf() * TAU; var wk := rng.randi_range(3, 5)
 	for i in n:
 		var q := pl[(i + best) % n]
@@ -155,15 +198,28 @@ func _outline(sd: int, soft: float) -> bool:
 	main = P; length = n * DS
 	return true
 
+## Duas voltas ligadas por um canto: o traçado vira um oito e passa por cima de si mesmo.
+func _eight(per: int, rng: RandomNumberGenerator) -> Array[Vector2]:
+	var o: Array[Vector2] = []
+	for side in 2:
+		var q := _cells(per + (2 if side == 1 and rng.randf() < .5 else 0), rng, true)
+		if q.is_empty(): return []
+		var z := q.find(Vector2.ZERO); var l: Array[Vector2] = []
+		if z < 0: return []
+		for i in range(1, q.size()): l.append(q[(z + i) % q.size()])
+		if side == 1: l = Array(l.map(func(p): return -p), TYPE_VECTOR2, "", null); l.reverse()
+		o.append_array(l)
+	return o
+
 ## Sorteia células vizinhas até o contorno ter o perímetro pedido e devolve os vértices em ordem.
-func _cells(per: int, rng: RandomNumberGenerator) -> Array[Vector2]:
+func _cells(per: int, rng: RandomNumberGenerator, corner := false) -> Array[Vector2]:
 	var on := {Vector2i(0, 0): true}; var dirs := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 	for t in 300:
 		var P := 0
 		for c in on: for d in dirs: if not on.has(c + d): P += 1
 		if P == per: break
 		var ks := on.keys(); var c: Vector2i = ks[rng.randi() % ks.size()] + dirs[rng.randi() % 4]
-		if on.has(c): continue
+		if on.has(c) or (corner and (c.x < 0 or c.y < 0)): continue
 		var nb := 0
 		for d in dirs: if on.has(c + d): nb += 1
 		if nb > 2 or (nb == 2 and rng.randf() < .35): continue
@@ -328,6 +384,7 @@ func _free(i: int, used: Array, gap: int) -> bool:
 	return true
 func _furnish(rng: RandomNumberGenerator) -> void:
 	var n := main.n; var used := []
+	if not bridge.is_empty(): for q in [-16, 0, 16]: used.append(posmod(int(bridge.over) + q, n)); used.append(posmod(int(bridge.under) + q, n))
 	# caixas de itens: uma fileira a cada ~320 m
 	var rows := maxi(4, int(length / 330.0))
 	for k in rows:
@@ -349,7 +406,7 @@ func _furnish(rng: RandomNumberGenerator) -> void:
 			used.append(i); pads.append({i = i, l = rng.randf_range(-.5, .5) * main.half[i]})
 	for c in cuts: pads.append({i = c.path.n / 2, l = 0.0, cut = cuts.find(c) + 1})
 	# obstáculos
-	var hard: int = 1 + int(shape.get("obs", 0)) + int(info.id) / 14
+	var hard: int = 1 + int(shape.get("obs", 0)) + int(info.id) / 20
 	tries = 0; var ns := 3 + hard
 	while obst.size() < ns and tries < 200:
 		tries += 1; var i := rng.randi_range(70, n - 40)
@@ -358,7 +415,7 @@ func _furnish(rng: RandomNumberGenerator) -> void:
 			if absf(main.curv[i]) > .012: sd = -signf(main.line[i]) if absf(main.line[i]) > 1.0 else sd
 			var l := sd * main.half[i] * rng.randf_range(.45, .85)
 			obst.append({pos = main.at(i, l), r = .95, model = theme.stat[rng.randi() % theme.stat.size()], yaw = rng.randf() * TAU, i = i, l = l})
-	tries = 0; var nm := mini(4, int(shape.get("obs", 0)) + (1 if int(info.id) >= 8 else 0))
+	tries = 0; var nm := mini(4, int(shape.get("obs", 0)) + (1 if int(info.id) >= 11 else 0))
 	while movers.size() < nm and tries < 120:
 		tries += 1; var i := rng.randi_range(90, n - 50); var ok := _free(i, used, 24)
 		for c in cuts: if i > c.a - 16 and i < c.b + 16: ok = false

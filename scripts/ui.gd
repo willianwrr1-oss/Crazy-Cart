@@ -117,26 +117,28 @@ static func swatch(c: Color, on: bool, fn: Callable, size := 46) -> Button:
 	for st in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st, box(c, 10, Color.WHITE if on else Color(1, 1, 1, .18), 4 if on else 2))
 	b.pressed.connect(func(): Engine.get_main_loop().root.get_node("Audio").play("toque", .6)); b.pressed.connect(fn); return b
 ## Desenho do traçado de uma pista num retângulo.
-static func outline(t: Track, sz: Vector2, c := Color.WHITE, w := 5.0) -> Control:
+static func outline(t, sz: Vector2, c := Color.WHITE, w := 5.0) -> Control:
 	var o := Control.new(); o.custom_minimum_size = sz; o.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	o.draw.connect(func():
 		var mp := map_points(t, Rect2(Vector2(8, 8), o.size - Vector2(16, 16)))
 		for q in mp.cuts: o.draw_polyline(q, GOLD, w * .6, true)
 		o.draw_polyline(mp.main, c, w, true); o.draw_circle(mp.main[0], w * 1.3, RED))
 	return o
-static func map_points(t: Track, r: Rect2) -> Dictionary:
-	var b := Rect2(t.main.pos[0].x, t.main.pos[0].z, 0, 0)
-	for p in t.main.pos: b = b.expand(Vector2(p.x, p.z))
-	var k := minf(r.size.x / b.size.x, r.size.y / b.size.y); var off := r.get_center() - b.get_center() * k
-	var f := func(p: Vector3) -> Vector2: return Vector2(p.x, p.z) * k + off
-	var m := PackedVector2Array()
-	for i in range(0, t.main.n, 5): m.append(f.call(t.main.pos[i]))
-	m.append(m[0]); var cs := []
+## Contorno cru da pista; as telas usam o que já vem pronto em assets/mapas.json (tools/maps.gd).
+static func raw_map(t: Track) -> Dictionary:
+	var m := PackedVector2Array(); var cs := []
+	for i in range(0, t.main.n, 5): m.append(Vector2(t.main.pos[i].x, t.main.pos[i].z))
 	for c in t.cuts:
 		var q := PackedVector2Array()
-		for i in range(0, c.path.n, 4): q.append(f.call(c.path.pos[i]))
+		for i in range(0, c.path.n, 4): q.append(Vector2(c.path.pos[i].x, c.path.pos[i].z))
 		cs.append(q)
-	return {main = m, cuts = cs, k = k, off = off}
+	return {pts = m, cuts = cs, len = t.length}
+static func map_points(t, r: Rect2) -> Dictionary:
+	if t is Track: t = raw_map(t)
+	var b := Rect2(t.pts[0], Vector2.ZERO)
+	for p in t.pts: b = b.expand(p)
+	var k := minf(r.size.x / b.size.x, r.size.y / b.size.y); var off := r.get_center() - b.get_center() * k; var x := Transform2D(0.0, Vector2(k, k), 0.0, off); var m: PackedVector2Array = x * (t.pts as PackedVector2Array); m.append(m[0])
+	return {main = m, cuts = t.cuts.map(func(q): return x * (q as PackedVector2Array)), k = k, off = off}
 ## Cor de identificação: a principal, ou a segunda quando a principal é quase preta.
 static func tag(l: Dictionary) -> Color:
 	var c := Color(str(l.c)); return c if c.get_luminance() > .06 else Color(str(l.c2))

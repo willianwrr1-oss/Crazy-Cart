@@ -25,12 +25,13 @@ var finished := 0
 var over := false
 var rng := RandomNumberGenerator.new()
 var surf_i := 0
+var damp := false          # chuva em piso que não é asfalto: todo pneu comum perde um pouco
 var _coin_b := {}
 var _uid := 1
 var autopilot := false   # só nos testes: o carro do jogador é guiado pelo computador
 
 func setup(t: Track, ks: Array, nl: int, df: int, sd: int) -> void:
-	track = t; laps = nl; diff = df; rng.seed = sd; surf_i = Data.SURF.find(t.theme.surf)
+	track = t; laps = nl; diff = df; rng.seed = sd; surf_i = Data.SURF.find(t.theme.surf); damp = t.theme.get("damp", false) and t.theme.surf != "molhado"
 	karts.assign(ks); _index()
 	var M := t.main
 	for i in karts.size():
@@ -55,7 +56,7 @@ func save() -> Dictionary:
 	return {track = track.info.id, laps = laps, time = time, tick = tick, diff = diff, karts = karts.map(func(k): return k.save()), shots = shots.duplicate(true), oils = oils.duplicate(true),
 		box_t = box_t, coin_t = coin_t, obst_t = obst_t, finished = finished, over = over, rng = [rng.seed, rng.state], uid = _uid}
 func restore(t: Track, d: Dictionary) -> void:
-	track = t; surf_i = Data.SURF.find(t.theme.surf); laps = d.laps; time = d.time; tick = d.tick; diff = d.diff; shots = d.shots.duplicate(true); oils = d.get("oils", d.get("bananas", [])).duplicate(true)
+	track = t; surf_i = Data.SURF.find(t.theme.surf); damp = t.theme.get("damp", false) and t.theme.surf != "molhado"; laps = d.laps; time = d.time; tick = d.tick; diff = d.diff; shots = d.shots.duplicate(true); oils = d.get("oils", d.get("bananas", [])).duplicate(true)
 	box_t = d.box_t; coin_t = d.coin_t; obst_t = d.obst_t; finished = d.finished; over = d.over; rng.seed = d.rng[0]; rng.state = d.rng[1]; _uid = d.uid
 	for s in shots: s.kind = Data.item_id(s.kind)
 	karts.clear()
@@ -121,7 +122,7 @@ func _move(k: Kart) -> void:
 		if lp >= laps: _finish(k)
 		elif lp >= 1: ev("lap", k, {n = lp + 1})
 	# piso
-	var grip: float = k.st.grip[surf_i]
+	var grip: float = k.st.grip[surf_i] * (.94 if damp and k.tyre != "chuva" else 1.0)
 	k.off = absf(lat) > P.half[i] + .4 and not k.air
 	var spd_k := 1.0
 	if k.off:
@@ -364,6 +365,7 @@ func use_item(k: Kart) -> void:
 		"melao_verde", "melao_verde3": _fire(k, "melao_verde", f * (maxf(k.speed(), 18.0) + 30.0), 6.5)
 		"melao_amarelo": _fire(k, it, f * (maxf(k.speed(), 18.0) + 24.0), 9.0)
 		"melao_azul": _fire(k, it, f * 70.0, 30.0)
+		"caveira": _fire(k, it, f * 80.0, 60.0)
 		"bomba": _fire(k, it, f * (maxf(k.speed(), 10.0) + 17.0), 3.2, 10.5)
 		"oleo": oils.append({pos = k.pos - f * 2.9, by = k.id, age = 0.0, id = _uid}); _uid += 1; if oils.size() > 26: oils.pop_front()
 		"raio":
@@ -379,8 +381,10 @@ func use_item(k: Kart) -> void:
 
 func _fire(k: Kart, kind: String, v: Vector3, life: float, vy := 0.0) -> void:
 	var tg := -1
-	if kind == "melao_amarelo":
+	if kind in ["melao_amarelo", "caveira"]:
 		for o in karts: if o.place == k.place - 1 and not o.done: tg = o.id
+	if kind == "caveira" and tg < 0:   # quem está em 1º manda a caveira para o 2º
+		for o in karts: if o.place == k.place + 1 and not o.done: tg = o.id
 	shots.append({kind = kind, pos = k.pos + k.fwd() * 2.5 + Vector3.UP * .5, vel = v, vy = vy, by = k.id, life = life, pid = k.pid, idx = k.idx, tg = tg, b = 0, id = _uid, age = 0.0}); _uid += 1
 
 func _shot(s: Dictionary) -> bool:
@@ -397,6 +401,18 @@ func _shot(s: Dictionary) -> bool:
 		s.vel = (s.vel as Vector3).lerp(dir.normalized() * 92.0, 1.0 - exp(-7.0 * DT)); s.pos += s.vel * DT
 		s.pos.y = lerpf(s.pos.y, (ld.pos.y if d.length() < 45.0 else P.pos[s.idx].y) + clampf(d.length() * .12, .8, 3.5), .12)
 		if d.length() < 2.6: _blast(s.pos, 6.0, karts[s.by]); return true
+		return false
+	if s.kind == "caveira":
+		# voa pelo traçado até o alvo, de qualquer distância; muro, obstáculo e pulo não seguram, só o escudo
+		if s.tg < 0 or karts[s.tg].done or s.life <= 0.0: ev("gone", null, {p = s.pos, m = s.kind}); return true
+		var t := karts[s.tg]; var M := track.main
+		if s.pid != 0: s.pid = 0; s.idx = M.locate_all(s.pos)
+		s.idx = M.locate(s.pos, s.idx); var gap := wrapf(t.s - s.idx * Track.DS, -track.length * .5, track.length * .5); var near := absf(gap) < 40.0
+		var goal: Vector3 = t.pos + Vector3.UP * .7 if near else M.at(s.idx + (8 if gap > 0.0 else -8), 0.0) + Vector3.UP * 1.6
+		var dir: Vector3 = goal - s.pos; var sp := maxf(92.0, t.vel.length() + 34.0)
+		if near and t.inv_t > 0.0: sp = t.vel.length() + clampf((dir.length() - 5.0) * 4.0, -8.0, 34.0)   # alvo protegido: espera ao lado
+		s.vel = (s.vel as Vector3).lerp(dir.normalized() * sp, 1.0 - exp(-(14.0 if near else 8.0) * DT)); s.pos += s.vel * DT
+		if near and t.inv_t <= 0.0 and (t.pos + Vector3.UP * .7).distance_to(s.pos) < 2.6: hit(t, "melon", karts[s.by]); ev("gone", null, {p = s.pos, m = s.kind}); return true
 		return false
 	if s.kind == "bomba":
 		s.vy -= 20.0 * DT; s.pos += s.vel * DT; s.pos.y += s.vy * DT
@@ -493,7 +509,7 @@ func _think(k: Kart) -> void:
 	var err := -angle_difference(lerp_angle(k.yaw, head, .35), atan2(-to.x, -to.z))
 	k.in_steer = clampf(err * 3.6, -1, 1)
 	# velocidade segura até a frenagem
-	var grip: float = k.st.grip[surf_i]; var la: float = (37.0 + float(k.st.turn) * 2.7) * grip * (.86 + .10 * (k.skill - .9) * 10.0 * .5)
+	var grip: float = k.st.grip[surf_i] * (.94 if damp and k.tyre != "chuva" else 1.0); var la: float = (37.0 + float(k.st.turn) * 2.7) * grip * (.86 + .10 * (k.skill - .9) * 10.0 * .5)
 	var br: float = (20.0 + float(k.st.brake) * 2.4) * .8; var lim := 99.0
 	for q in range(0, 26, 2):
 		var jj := P.wrapi_(i + q); var c := absf(P.lcurv[jj]) if via < 0 else absf(track.cuts[via].path.curv[clampi(q, 0, track.cuts[via].path.n - 1)])
@@ -527,6 +543,7 @@ func _ai_item(k: Kart, atk: float, turn: float) -> void:
 				if a > 4.0 and a < 32.0 and absf(d.dot(k.side())) < .9 + a * .03 and absf(turn) < .012: go = true
 		"melao_amarelo": go = gap < 75.0 and gap > 5.0
 		"melao_azul", "raio": go = k.place > 2
+		"caveira": go = k.place > 1
 		"bomba": go = gap > 9.0 and gap < 30.0
 		"oleo": go = gb < 24.0 or k.use_t < -6.0
 		"turbo": go = absf(turn) < .010 or k.off

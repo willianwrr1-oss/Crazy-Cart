@@ -207,6 +207,7 @@ func _info() -> void:
 	draw_style_box(UI.box(Color(UI.INK, .5), 14), _map_r)
 	for q in _map.cuts: draw_polyline(q, Color(UI.GOLD, .8), 3, true)
 	draw_polyline(_map.main, Color(0, 0, 0, .5), 9, true); draw_polyline(_map.main, Color.WHITE, 5, true); draw_circle(_map.main[0], 5, UI.RED)
+	for s in sim.shots: if s.kind == "caveira": draw_circle(Vector2(s.pos.x, s.pos.z) * _map.k + _map.off, 5, Color("#b07bff"))
 	for s in sim.shots: if s.kind == "melao_azul": draw_circle(Vector2(s.pos.x, s.pos.z) * _map.k + _map.off, 5, Color("#3f8bff"))
 	for o in sim.karts: if o != k: var p := Vector2(o.pos.x, o.pos.z) * _map.k + _map.off as Vector2; draw_circle(p, 6.5, UI.INK); draw_circle(p, 5, UI.tag(o.look))
 	var me := Vector2(k.pos.x, k.pos.z) * _map.k + _map.off as Vector2; draw_circle(me, 9.5, UI.INK); draw_circle(me, 7.5, UI.GOLD); draw_circle(me, 3, UI.RED)
@@ -222,7 +223,7 @@ func _info() -> void:
 	# avisos
 	if k.wrong_t > 1.2 and fmod(_t, .7) < .45: _txt(UI.L("CONTRAMÃO"), Vector2(cx, size.y * .34), 66, UI.RED, UI.slant(), HORIZONTAL_ALIGNMENT_CENTER, 18)
 	for s in sim.shots:
-		if (s.kind == "melao_amarelo" and s.tg == k.id) or (s.kind == "melao_azul" and k.place == 1):
+		if (s.kind in ["melao_amarelo", "caveira"] and s.tg == k.id) or (s.kind == "melao_azul" and k.place == 1):
 			var ds: float = (s.pos - k.pos).length()
 			if ds < 90.0 and fmod(_t, maxf(.14, ds / 160.0)) < .1: draw_texture_rect(_icons[s.kind], Rect2(cx - 38, by - 176, 76, 76), false); _txt("!", Vector2(cx + 52, by - 118), 56, UI.RED, UI.font_b)
 	var rem: float = sim.laps * sim.track.length - k.prog

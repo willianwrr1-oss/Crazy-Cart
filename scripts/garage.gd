@@ -36,7 +36,7 @@ func _go(t: String) -> void:
 	draw()
 func _g() -> Dictionary: return Store.d.cars[pick] if owned() else {parts = {}, tyre = "rua", look = _stock(pick), tyres = ["rua"], own = {}}
 static func _stock(id: String) -> Dictionary:
-	var l := CarView.default_look(); var q: Array = {faisca = ["#e8202e", "#f4f6fa"], zangao = ["#ffc21a", "#1b1f2a"], duna = ["#12c4b8", "#ff6a13"], rolo = ["#17b34f", "#f4f6fa"], trovao = ["#2447e8", "#ffc21a"], flecha = ["#f4f6fa", "#e8202e"], cometa = ["#7a2cf0", "#19e3ff"], imperador = ["#1b1f2a", "#ffc21a"]}[id]; l.c = q[0]; l.c2 = q[1]; return l
+	var l := CarView.default_look(); var q: Array = {faisca = ["#e8202e", "#f4f6fa"], zangao = ["#ffc21a", "#1b1f2a"], duna = ["#12c4b8", "#ff6a13"], rolo = ["#17b34f", "#f4f6fa"], trovao = ["#2447e8", "#ffc21a"], flecha = ["#f4f6fa", "#e8202e"], cometa = ["#7a2cf0", "#19e3ff"], imperador = ["#1b1f2a", "#ffc21a"], tatu = ["#8a5a2b", "#ffc21a"], raposa = ["#ff6a13", "#f4f6fa"], tornado = ["#1d9bf0", "#b7ff3c"], tita = ["#e8202e", "#1b1f2a"]}[id]; l.c = q[0]; l.c2 = q[1]; return l
 func _preview() -> void:
 	var g := _g(); var l: Dictionary = g.look.duplicate(); l.merge(try_look, true); m.stage.show_car(pick, l, Data.tyre(try_tyre if try_tyre != "" else g.tyre).model)
 func _info(p: VBoxContainer) -> void:
@@ -46,7 +46,7 @@ func _info(p: VBoxContainer) -> void:
 	var b := Data.stats(pick, parts, try_tyre if try_tyre != "" else g.tyre); p.add_child(UI.hb(10, [UI.title(UI.L(c.name), 30), UI.grow(UI.label(UI.L(c.desc), 16, UI.MUTED))])); var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 22); gr.add_theme_constant_override("v_separation", 4); p.add_child(gr)
 	var ga := 0.0; var gb := 0.0
 	for i in 7: ga += a.grip[i]; gb += b.grip[i]
-	for q in [["Velocidade", a.vmax - 160, 78.0, b.vmax - a.vmax], ["Aceleração", a.acc, 13.0, b.acc - a.acc], ["Curvas", a.turn, 10.6, b.turn - a.turn], ["Estabilidade", a.stab, 11.2, b.stab - a.stab], ["Derrapagem", a.drift, 10.0, b.drift - a.drift], ["Peso", a.weight, 10.0, 0.0], ["Recuperação", a.recov, 10.0, b.recov - a.recov], ["Freios", a.brake, 9.5, b.brake - a.brake], ["Turbo", (a.boost - .9) * 20.0, 9.0, (b.boost - a.boost) * 20.0], ["Aderência", (ga / 7.0 - .7) * 30.0, 9.0, (gb - ga) / 7.0 * 30.0]]:
+	for q in [["Velocidade", a.vmax - 160, 88.0, b.vmax - a.vmax], ["Aceleração", a.acc, 13.0, b.acc - a.acc], ["Curvas", a.turn, 10.6, b.turn - a.turn], ["Estabilidade", a.stab, 12.4, b.stab - a.stab], ["Derrapagem", a.drift, 12.4, b.drift - a.drift], ["Peso", a.weight, 11.6, b.weight - a.weight], ["Recuperação", a.recov, 11.6, b.recov - a.recov], ["Freios", a.brake, 9.5, b.brake - a.brake], ["Turbo", (a.boost - .9) * 20.0, 9.0, (b.boost - a.boost) * 20.0], ["Aderência", (ga / 7.0 - .7) * 30.0, 9.0, (gb - ga) / 7.0 * 30.0]]:
 		var l := UI.label(UI.L(q[0]), 15, UI.MUTED); l.custom_minimum_size.x = 92; gr.add_child(UI.grow(UI.hb(8, [l, UI.bar(q[1], q[2], q[3], UI.CYAN, 10)])))
 func _refresh() -> void: _preview(); var i: Node = m.page.find_child("info", true, false); _info(i) if i else null
 ## Botão de compra: avisa quando falta dinheiro.

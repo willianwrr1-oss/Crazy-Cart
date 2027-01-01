@@ -1,5 +1,6 @@
 extends Node
 ## Progresso e configurações. Grava em dois arquivos com assinatura; se um corromper, usa o outro.
+const V := preload("res://scripts/version.gd")
 const MAIN := "user://progresso.json"
 const BACK := "user://progresso.bak"
 const RACE := ["user://corrida_a.sav", "user://corrida_b.sav"]
@@ -8,12 +9,31 @@ var d := {}
 var recovered := false
 var _dirty := false
 var _slot := 0
+# Registro de falha: a etapa em andamento fica num arquivo; se o app reabrir e ela ainda estiver lá, ele fechou sozinho.
+const STEP := "user://etapa.txt"
+const FAIL := "user://falha.txt"
+var crashed := ""
+var _step := ""
+func mark(t: String) -> void:
+	_step = t; _write(STEP, "" if t == "" else "%s | %s | memória %d MB, vídeo %d MB | qualidade %d, sombra %d | corridas %d" % [Time.get_datetime_string_from_system(), t, int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1e6), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6), int(d.set.gfx), int(d.set.shadow), int(d.stats.races)])
+func _write(p: String, t: String) -> void:
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	if f: f.store_string(t); f.close()
+func _check_crash() -> void:
+	crashed = FileAccess.get_file_as_string(STEP) if FileAccess.file_exists(STEP) else ""
+	if crashed == "": return
+	var old := FileAccess.get_file_as_string(FAIL) if FileAccess.file_exists(FAIL) else ""
+	_write(FAIL, (crashed + "\n" + old).left(3000)); _write(STEP, "")
+## Texto que o jogador pode copiar e enviar.
+func report() -> String:
+	if not FileAccess.file_exists(FAIL): return ""
+	return "Kart Racer %s (%d)\n%s, Android %s\n%s, %s\n%s\n\n%s" % [V.NAME, V.CODE, OS.get_model_name(), OS.get_version(), RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), str(DisplayServer.window_get_size()), FileAccess.get_file_as_string(FAIL)]
 
 static func fresh() -> Dictionary:
 	return {
 		v = 1, cash = 1500, name = "Você", names = Data.RIVALS.map(func(r): return r.name), first = true,
 		cars = {faisca = {parts = {}, tyre = "rua", tyres = ["rua"], look = CarView.default_look(), own = {}}}, cur = "faisca",
-		tracks = range(10), res = {}, cups = {}, run = {}, goals = [], trophies = 0,
+		v16 = true, tracks = [0, 1], res = {}, cups = {}, run = {}, goals = [], trophies = 0,
 		stats = {races = 0, wins = 0, podiums = 0, coins = 0, overtakes = 0, hits = 0, minis = 0, cups = 0, km = 0.0, time = 0.0, cash = 0, top = 0},
 		set = defaults(),
 	}
@@ -27,9 +47,11 @@ func _ready() -> void:
 	if l == null:
 		l = _read(BACK)
 		if l != null: recovered = true
-	if l != null: _merge(d, l)
+	if l != null:
+		_merge(d, l)
+		if not l.has("v16"): _to_16()
 	if not d.set.pad15: d.set.pad15 = true; d.set.auto_pad = true   # 1.5.0: soltar o freio volta a acelerar também no controle
-	apply()
+	apply(); _check_crash()
 func _merge(base: Dictionary, over: Dictionary) -> void:
 	for k in over:
 		if base.has(k) and base[k] is Dictionary and over[k] is Dictionary and k in ["stats", "set"]: _merge(base[k], over[k])
@@ -54,7 +76,11 @@ func save() -> void:
 	dir.rename(tmp, MAIN); _dirty = false
 func touch() -> void: _dirty = true; changed.emit()
 func _process(_dt: float) -> void: if _dirty: save()
-func _notification(w: int) -> void: if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and not d.is_empty(): save()
+func _notification(w: int) -> void:
+	if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and not d.is_empty():
+		save()
+		if _step != "": _write(STEP, "")      # saiu pelo sistema: não é falha
+	elif w == NOTIFICATION_APPLICATION_RESUMED and _step != "": mark(_step)
 
 # ---- corrida interrompida: dois arquivos alternados, vale o mais novo que estiver íntegro
 func save_race(r: Dictionary) -> void:
@@ -70,7 +96,7 @@ func load_race() -> Dictionary:
 		var h := HashingContext.new(); h.start(HashingContext.HASH_MD5); h.update(b.slice(16))
 		if h.finish() != b.slice(0, 16): continue
 		var r = bytes_to_var(b.slice(16))
-		if r is Dictionary and r.has("sim") and r.get("ver", 0) == 1 and r.stamp > best.get("stamp", 0.0): best = r
+		if r is Dictionary and r.has("sim") and r.get("ver", 0) == 2 and r.stamp > best.get("stamp", 0.0): best = r
 	return best
 func clear_race() -> void:
 	for p in RACE: if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
@@ -86,28 +112,30 @@ func car() -> Dictionary: return d.cars[d.cur]
 func has_track(i: int) -> bool: return i in d.tracks
 func res(i: int) -> Dictionary: return d.res.get(str(i), {})
 
-## O que falta para abrir a pista (só da 11ª em diante).
-func need(i: int) -> String:
-	var src := i - 10; var c := Data.CUPS[src / 5][0] as String; var tn := Data.track(src).name as String
-	return UI.L("Vença em %s no torneio ou termine a %s no pódio") % [tn, UI.L(c)] if i % 5 == 4 else UI.L("Pódio em %s no torneio ou top 5 na %s") % [tn, UI.L(c)]
-func _open(i: int, out: Array) -> void:
-	if i < 50 and not has_track(i): d.tracks.append(i); out.append(i)
-## Aplica o resultado de uma corrida de torneio; devolve as pistas abertas.
-func unlock_by_race(track: int, place: int) -> Array:
-	var out := []; var i := track + 10
-	if place <= (1 if i % 5 == 4 else 3): _open(i, out)
-	return out
-func unlock_by_cup(cup: int, place: int) -> Array:
+## Da 1.5.0 para a 1.6.0: a ordem das pistas mudou. Recordes e títulos vão junto pelo nome; só fica aberto o que foi conquistado com pódio.
+func _to_16() -> void:
+	var names := Data.TRACKS.map(func(t): return t[0]); var cn := Data.CUPS.map(func(c): return c[0]); var r := {}; var c := {}
+	for k in d.res: if int(k) < 50: r[str(names.find(Data.OLD_TRACKS[int(k)]))] = d.res[k]
+	for k in d.cups: if int(k) < 10: c[str(cn.find(Data.OLD_CUPS[int(k)]))] = d.cups[k]
+	d.res = r; d.cups = c; d.tracks = [0, 1]; d.v16 = true
+	if d.run.has("cup"): d.run.cup = cn.find(Data.OLD_CUPS[int(d.run.cup)])
+	var seq := r.keys().map(func(x): return int(x)); seq.sort()
+	for i in seq: open_by(i, int(r[str(i)].get("place", 99)))
+	_dirty = true
+## O que falta para abrir a pista.
+func need(i: int) -> String: return UI.L("Termine a %s entre os três primeiros, no torneio ou no jogo rápido") % UI.L(Data.track(i - 1).name)
+## Pódio abre a própria pista (se foi corrida no torneio ainda fechada) e a seguinte. Devolve as que abriram.
+func open_by(track: int, place: int) -> Array:
 	var out := []
-	for k in 5:
-		var i := (cup + 2) * 5 + k
-		if place <= (3 if k == 4 else 5): _open(i, out)
+	if place <= 3:
+		for i in [track, track + 1]: if i < Data.TRACKS.size() and not has_track(i): d.tracks.append(i); out.append(i)
 	return out
-func cup_open(c: int) -> bool:
-	if c == 0: return true
-	if int(d.cups.get(str(c - 1), 99)) > 3: return false
-	for k in 5: if not has_track(c * 5 + k): return false
-	return true
+func cup_open(c: int) -> bool: return c == 0 or int(d.cups.get(str(c - 1), 99)) <= 3 or d.cups.has(str(c))
+## Clima sorteado para a próxima corrida: muda a cada corrida disputada e aparece antes da largada.
+func sky(track: int) -> Dictionary: return Data.sky(track, int(d.stats.races))
+func cup_sky(c: int, k: int) -> Dictionary:
+	var run: Dictionary = d.run; var on: bool = run.has("cup") and int(run.cup) == c
+	return Data.sky(Data.cup_track(c, k), 0 if int(d.stats.races) == 0 and c == 0 and k == 0 else 1000 * (c + 1) + k * 31 + (int(run.get("seed", 0)) if on else 0))
 func check_goals() -> Array:
 	var out := []; d.stats.cars = d.cars.size(); d.stats.tracks = d.tracks.size()
 	for g in Data.GOALS:

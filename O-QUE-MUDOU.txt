@@ -1,13 +1,16 @@
-Kart Racer 1.5.0
+KART RACER 1.6.0 (somente arquivos alterados ou novos)
 
-CORRIGIDO
-- Re presa: o carro so anda de re enquanto o botao esta apertado. Soltou, volta a acelerar
-- Sair do jogo, pausar ou voltar solta todos os botoes
-- Se um comando de re ficar preso por 5 segundos, o jogo corta sozinho
-- No controle externo, "Acelerar automaticamente" agora vem ligado
+COMO ENVIAR
+Extraia o zip e envie as pastas para a raiz do repositório Crazy-Cart, substituindo os arquivos.
+O arquivo apk.yml não muda. O GitHub gera o APK e a Release sozinho.
 
-NOVO
-- Botao de pular na tela (azul, com seta para cima); da para mudar de lugar em Posicao dos botoes
-- Pular no controle externo: botao B, pode trocar em Opcoes > Controles > Configurar botoes
-- O pulo passa por cima de oleo, obstaculos baixos e meloes que correm no chao
-- Os rivais tambem pulam
+MUDANÇAS
+- 70 pistas em 20 ambientes; só 2 abertas no início. Pódio em uma pista abre a seguinte.
+- 15 campeonatos de 8 corridas.
+- 12 carros e 8 peças com níveis.
+- Pistas com ponte, pistas dentro da cidade, areia e terra.
+- Dia, noite e chuva sorteados. Não chove em pista de areia.
+- Item novo: caveira, persegue o próximo carro de qualquer distância.
+- Itens, efeitos e sons preparados antes da largada, para não travar no primeiro uso.
+- Registro de falha: se o jogo fechar sozinho, avisa ao abrir e permite copiar o relatório.
+- Correção de memória que sobrava a cada corrida.

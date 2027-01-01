@@ -197,3 +197,13 @@ song('futuro', 124, 57, 'min', {'A': [0, 5, 2, 6], 'B': [3, 5, 6, 4]}, 'synth', 
 song('noite', 164, 55, 'min', {'A': [0, 0, 5, 6], 'B': [3, 5, 0, 4]}, 'lead', ('synth', 'pad'), ('syn', 'saw'), ({'k': [0, 10], 's': [4, 12], 'c': [15]}, 'six'), 47, sub='synth', bars=12)
 song('rural', 138, 62, 'maj', {'A': [0, 0, 3, 4], 'B': [5, 3, 0, 4]}, 'banjo', ('guitar', 'off'), ('walk', 'pluck'), ({'k': [0, 8], 's': [4, 12]}, 'shake'), 53, sub='flute')
 song('podio', 120, 60, 'maj', {'A': [0, 3, 4, 0], 'B': [5, 3, 0, 4]}, 'brass', ('brass', 'stab'), ('root', 'saw'), (four(c=[4, 12]), 'eight'), 59, bars=4)
+
+# ---- motores dos carros da 1.6.0 (no fim, para não mudar os sons que já existem). Só estes: python3 tools/make_audio.py motores16
+def motores16():
+    global rng; rng = np.random.default_rng(16)
+    engine('8', 50, 4, 70, .6, .95, .7); engine('9', 82, 6, 60, .4, .8, .4, odd=1); engine('10', 96, 5, 40, .2, 1.1, .4, whine=.28); engine('11', 58, 8, 90, .5, .75, .6, whine=.10)
+motores16()
+def caveira16():
+    t = T(1.1); w = np.sin(sweep(330 + 120 * np.sin(TAU * 7 * t) + 260 * t)) * env(len(t), .03, .45) * .5
+    write('caveira', mix(w, lp(saw(sweep(95 + 40 * np.sin(TAU * 9 * t))), 900) * env(len(t), .02, .4) * .55, bp(nz(len(t)), 500, 2600) * np.exp(-t * 5) * .35))
+caveira16()

@@ -4,8 +4,8 @@ class_name CarView
 var info := {}
 var wheels: Array[Node3D] = []
 var steer_nodes: Array[Node3D] = []
-var body := Node3D.new()
-var driver := Node3D.new()
+var body: Node3D      # criados em build(); criar aqui deixava dois nós soltos na memória por carro
+var driver: Node3D
 var paint: ShaderMaterial
 var spin := 0.0
 var under: MeshInstance3D

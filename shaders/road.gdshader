@@ -21,7 +21,7 @@ void fragment() {
 	c *= 1.0 - line * mix(0.13, 0.22, dirt) * (0.6 + 0.4 * b);
 	if (dirt > 0.5) { float r = texture(noise, vec2(UV.x * 0.32, UV.y * 0.012)).r; c *= 0.82 + 0.36 * r; }
 	float rough = mix(0.88, 0.95, dirt); float met = 0.0; vec3 em = vec3(0.0);
-	if (wet > 0.0) { float p = smoothstep(0.42, 0.62, b + a * 0.2); rough = mix(0.45, 0.06, p); c *= mix(0.85, 0.55, p); }
+	if (wet > 0.0) { float p = smoothstep(0.42, 0.62, b + a * 0.2) * mix(0.6, 1.0, wet); rough = mix(mix(0.75, 0.45, wet), 0.06, p); c *= mix(mix(0.92, 0.85, wet), 0.55, p); }
 	if (ice > 0.0) { float p = smoothstep(0.40, 0.60, b); rough = mix(0.75, 0.10, p); c = mix(c, vec3(0.55, 0.78, 0.95), p * 0.6); }
 	float paint = band(ax, hw - 0.55, 0.13) * (1.0 - dirt) + band(UV.x, 0.0, 0.11) * step(fract(UV.y / 9.0), 0.45) * (1.0 - dirt);
 	paint *= (1.0 - cut) * (0.75 + 0.25 * a);

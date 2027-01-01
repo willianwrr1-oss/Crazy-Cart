@@ -2,10 +2,11 @@
 
 **Race Hard. Win Big!** Corrida arcade 3D para Android, feita em Godot 4.4.1 (renderizador Mobile).
 
-- 50 pistas em 12 ambientes, 10 abertas no início; 10 campeonatos de 5 corridas
+- 70 pistas em 20 ambientes, 2 abertas no início; 15 campeonatos de 8 corridas
+- Dia, noite e chuva sorteados a cada corrida, pontes em que a pista passa por cima de si mesma e circuitos de rua
 - 10 competidores com nomes editáveis, 4 níveis de dificuldade, rivais que evoluem ou ficam no nível inicial
-- 8 carros, 5 peças com níveis, 6 tipos de pneu, pintura, adesivos, rodas, aerofólios, para-choques, efeitos e piloto
-- 11 itens, moedas, atalhos, rampas, obstáculos móveis, derrapagem com miniturbo e vácuo
+- 12 carros, 8 peças com níveis, 6 tipos de pneu, pintura, adesivos, rodas, aerofólios, para-choques, efeitos e piloto
+- 12 itens (com a caveira, que persegue o próximo carro), moedas, atalhos, rampas, obstáculos móveis, derrapagem com miniturbo e vácuo
 - Salvamento automático com cópia de segurança e retomada de corrida interrompida
 - Toque, inclinação ou controle externo (USB ou Bluetooth) com botões configuráveis por modelo
 - Português, inglês e espanhol
