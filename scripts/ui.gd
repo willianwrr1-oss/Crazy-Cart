@@ -50,6 +50,7 @@ static func foc(c: Control) -> void:
 static var _look := false
 static func focus_look(on: bool) -> void:
 	if _fs == null or on == _look and not on: return
+	if on != _look: (Engine.get_main_loop() as SceneTree).set_group("rolagem", "follow_focus", on)   # seguir o item só com o controle; no toque, brigaria com o dedo
 	_look = on; _fs.border_color = Color(1, 1, 1, .72 + .28 * sin(Time.get_ticks_msec() * .008)) if on else Color.TRANSPARENT
 static func box(c: Color, rad := 10, border := Color.TRANSPARENT, bw := 0, skew := 0.0, pad := 14) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(rad); s.skew = Vector2(skew, 0); s.corner_detail = 6; s.anti_aliasing_size = .7
@@ -95,9 +96,26 @@ static func button(t: String, fn: Callable, kind := "dark", ic := "", size := 24
 static func icon_btn(ic: String, fn: Callable, size := 58, c := Color("#2a2275")) -> Button:
 	var b := button("", fn, "dark", "", 22, size); b.custom_minimum_size = Vector2(size, size); var t := pic(ic, int(size * .46)); t.set_anchors_preset(Control.PRESET_FULL_RECT); t.offset_left = size * .26; t.offset_right = -size * .26; t.offset_top = size * .26; t.offset_bottom = -size * .26; b.add_child(t)
 	b.add_theme_stylebox_override("normal", box(c, 12)); return b
-static func scroll(kid: Control) -> ScrollContainer:
-	var s := ScrollContainer.new(); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.scroll_deadzone = 14; s.follow_focus = true; kid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.add_child(kid)
-	var bar := s.get_v_scroll_bar(); bar.custom_minimum_size.x = 6; return s
+## key: a lista guarda a posição quando a tela é redesenhada depois de uma escolha.
+static var _at := {}
+static func scroll(kid: Control, key := "") -> ScrollContainer:
+	var s := ScrollContainer.new(); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.scroll_deadzone = 14; s.follow_focus = _look; s.add_to_group("rolagem"); kid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.add_child(kid)
+	var bar := s.get_v_scroll_bar(); bar.custom_minimum_size.x = 6; _drag_through(kid)
+	if key != "": s.ready.connect(_keep.bind(s, key), CONNECT_ONE_SHOT)
+	return s
+static func _keep(s: ScrollContainer, key: String) -> void:
+	for i in 2:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		if not is_instance_valid(s) or not s.is_inside_tree(): return
+	if _at.has(key): s.scroll_vertical = _at[key]
+	s.get_v_scroll_bar().value_changed.connect(func(v): _at[key] = int(v))
+## Cartões e botões dentro da lista deixam o toque seguir até ela: arrastar o dedo rola, tocar escolhe.
+## Barras de ajuste e campos de texto continuam com o toque só para eles.
+static func _drag_through(n: Node) -> void:
+	if n is Slider or n is LineEdit or n is ScrollContainer: return
+	if n is Control and n.mouse_filter == Control.MOUSE_FILTER_STOP: n.mouse_filter = Control.MOUSE_FILTER_PASS
+	if not n.child_entered_tree.is_connected(_drag_through): n.child_entered_tree.connect(_drag_through)
+	for c in n.get_children(): _drag_through(c)
 ## Barra de atributo com ganho em destaque.
 static func bar(v: float, mx: float, add := 0.0, c := CYAN, h := 12) -> Control:
 	var w := Control.new(); w.custom_minimum_size = Vector2(60, h); w.size_flags_horizontal = Control.SIZE_EXPAND_FILL; w.size_flags_vertical = Control.SIZE_SHRINK_CENTER; w.mouse_filter = Control.MOUSE_FILTER_IGNORE

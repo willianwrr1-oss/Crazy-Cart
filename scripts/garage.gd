@@ -15,7 +15,7 @@ func show(back_to := Callable()) -> void:
 func owned() -> bool: return Store.d.cars.has(pick)
 func draw() -> void:
 	try_look = {}; try_part = ""; try_tyre = ""; var v: VBoxContainer = m.open("garage", UI.L("Garagem"), ret, true); m.stage.side = 1.15; m.stage.dist = 6.9; m.stage.high = 1.75; m.stage.auto = true; _preview()
-	var h := UI.hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h); var tl := UI.vb(6); var ts := UI.scroll(tl); ts.size_flags_horizontal = Control.SIZE_FILL; ts.custom_minimum_size.x = 190; h.add_child(ts)
+	var h := UI.hb(14); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h); var tl := UI.vb(6); var ts := UI.scroll(tl, "abas"); ts.size_flags_horizontal = Control.SIZE_FILL; ts.custom_minimum_size.x = 190; h.add_child(ts)
 	for t in TABS: tl.add_child(UI.button(UI.L(t[0]), _go.bind(t[0]), "main" if t[0] == tab else "dark", t[1], 18, 46))
 	var mid := UI.vb(6); mid.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(UI.grow(mid, 1.35)); var drag := Control.new(); drag.size_flags_vertical = Control.SIZE_EXPAND_FILL; drag.mouse_filter = Control.MOUSE_FILTER_STOP; drag.gui_input.connect(func(e): if e is InputEventMouseMotion and e.button_mask != 0: m.stage.auto = false; m.stage.yaw += e.relative.x * .012); mid.add_child(drag); var info := UI.vb(5); info.name = "info"; mid.add_child(UI.panel(info, Color(UI.INK, .72), 14, 14)); _info(info)
 	var side := UI.vb(8); h.add_child(UI.grow(UI.panel(side, Color(UI.PANEL, .94), 14, 16)))
@@ -64,7 +64,7 @@ func _row(t: String, sub: String, on: bool, right: Control, fn: Callable) -> But
 	h.set_anchors_preset(Control.PRESET_FULL_RECT); h.offset_left = 12; h.offset_right = -12; h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.get_child(0).mouse_filter = Control.MOUSE_FILTER_IGNORE; h.get_child(0).alignment = BoxContainer.ALIGNMENT_CENTER; b.add_child(h); b.pressed.connect(func(): Audio.play("toque", .7); fn.call()); return b
 func _price(v: int) -> Control: var h := UI.hb(4, [UI.pic("item_moeda", 20), UI.label(UI.money(v), 19, UI.GOLD, UI.font_b)]); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; return h
 func _cars(p: VBoxContainer) -> void:
-	var l := UI.vb(6); p.add_child(UI.scroll(l))
+	var l := UI.vb(6); p.add_child(UI.scroll(l, "garagem " + tab))
 	for c in Data.CARS:
 		var has: bool = Store.d.cars.has(c.id); var r: Control = UI.pic("check", 24, UI.GREEN) if c.id == Store.d.cur else (UI.label(UI.L("Seu"), 17, UI.MUTED) if has else _price(c.price))
 		l.add_child(_row(UI.L(c.name), "%d km/h" % int(c.vmax), c.id == pick, r, _pick_car.bind(c.id)))
@@ -74,7 +74,7 @@ func _pick_car(id: String) -> void:
 	if Store.d.cars.has(id): Store.d.cur = id; Store.touch()
 	draw()
 func _parts(p: VBoxContainer, info: VBoxContainer) -> void:
-	var l := UI.vb(8); p.add_child(UI.scroll(l)); var g := _g()
+	var l := UI.vb(8); p.add_child(UI.scroll(l, "garagem " + tab)); var g := _g()
 	for k in Data.PARTS:
 		var d: Dictionary = Data.PARTS[k]; var lv := int(g.parts.get(k, 0)); var mx: int = d.lv.size() - 1; var box := UI.vb(6); var top := UI.hb(10, [UI.pic(d.icon, 30, UI.CYAN), UI.grow(UI.vb(0, [UI.label("%s: %s" % [UI.L(d.name), UI.L(d.lv[lv][0])], 19, Color.WHITE, UI.font_h), UI.label(UI.L(d.desc), 14, UI.MUTED)])), UI.label("%d/%d" % [lv, mx], 20, UI.GOLD, UI.font_b)]); box.add_child(top); box.add_child(UI.bar(lv, mx, 1.0 if lv < mx else 0.0, UI.CYAN, 8))
 		if lv < mx:
@@ -83,7 +83,7 @@ func _parts(p: VBoxContainer, info: VBoxContainer) -> void:
 		l.add_child(UI.panel(box, Color(1, 1, 1, .05), 10, 12))
 func _tyres(p: VBoxContainer, info: VBoxContainer, sel := "") -> void:
 	for c in p.get_children(): c.queue_free()
-	var g := _g(); sel = sel if sel != "" else g.tyre; var l := UI.vb(6); p.add_child(UI.scroll(l))
+	var g := _g(); sel = sel if sel != "" else g.tyre; var l := UI.vb(6); p.add_child(UI.scroll(l, "garagem " + tab))
 	for t in Data.TYRES:
 		var r: Control = UI.pic("check", 24, UI.GREEN) if t.id == g.tyre else (null if t.id in g.tyres else _price(t.price))
 		l.add_child(_row(UI.L(t.name), UI.L(t.desc), t.id == sel, r, _pick_tyre.bind(p, info, t.id)))
@@ -96,12 +96,12 @@ func _pick_tyre(p: VBoxContainer, info: VBoxContainer, id: String) -> void:
 	else: try_tyre = id
 	_tyres(p, info, id); _refresh()
 func _paint(p: VBoxContainer, info: VBoxContainer) -> void:
-	var g := _g(); var l := UI.vb(10); p.add_child(UI.scroll(l))
+	var g := _g(); var l := UI.vb(10); p.add_child(UI.scroll(l, "garagem " + tab))
 	for q in [["Cor principal", "c"], ["Segunda cor", "c2"]]:
 		l.add_child(UI.label(UI.L(q[0]), 18, UI.MUTED)); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 7); f.add_theme_constant_override("v_separation", 7); l.add_child(f)
 		for c in Data.PAINTS: f.add_child(UI.swatch(Color(c), g.look[q[1]] == c, func(): g.look[q[1]] = c; Store.touch(); draw(), 42))
 	l.add_child(UI.label(UI.L("Acabamento"), 18, UI.MUTED)); _options(l, p, "fin", Data.FINISH)
-func _look(p: VBoxContainer, key: String, opts: Array) -> void: var l := UI.vb(6); p.add_child(UI.scroll(l)); _options(l, p, key, opts)
+func _look(p: VBoxContainer, key: String, opts: Array) -> void: var l := UI.vb(6); p.add_child(UI.scroll(l, "garagem " + tab)); _options(l, p, key, opts)
 func _options(l: VBoxContainer, p: VBoxContainer, key: String, opts: Array) -> void:
 	var g := _g(); var own: Array = g.own.get(key, [0]); own = own.map(func(x): return int(x)); var rows := []; var slot := UI.vb(0); p.add_child(slot)
 	for i in opts.size():
@@ -117,7 +117,7 @@ func _options(l: VBoxContainer, p: VBoxContainer, key: String, opts: Array) -> v
 		var b := _row(UI.L(opts[i][0]), "", on, rt, tap)
 		b.custom_minimum_size.y = 48; rows.append(b); l.add_child(b)
 func _pilot(p: VBoxContainer) -> void:
-	var g := _g(); var l := UI.vb(10); p.add_child(UI.scroll(l)); l.add_child(UI.label(UI.L("Capacete"), 18, UI.MUTED)); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 7); f.add_theme_constant_override("v_separation", 7); l.add_child(f)
+	var g := _g(); var l := UI.vb(10); p.add_child(UI.scroll(l, "garagem " + tab)); l.add_child(UI.label(UI.L("Capacete"), 18, UI.MUTED)); var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 7); f.add_theme_constant_override("v_separation", 7); l.add_child(f)
 	for c in Data.PAINTS: f.add_child(UI.swatch(Color(c), g.look.helm == c, func(): g.look.helm = c; Store.touch(); draw(), 42))
 	l.add_child(UI.label(UI.L("Enfeite"), 18, UI.MUTED)); var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 7); gr.add_theme_constant_override("v_separation", 7); l.add_child(gr); var nm := ["Orelhas de gato", "Moicano", "Chifres", "Antenas", "Hélice", "Barbatana", "Coroa", "Coelho", "Fones", "Boné"]
 	for i in 10: var b := _row(UI.L(nm[i]), "", int(g.look.orn) == i, null, func(): g.look.orn = i; Store.touch(); draw()); b.custom_minimum_size.y = 46; gr.add_child(UI.grow(b))

@@ -120,7 +120,7 @@ func _choice(t: String, opts: Array, key: String, after := Callable(), vals := [
 
 # ---------------------------------------------------------------- torneio
 func cups() -> void:
-	var v: VBoxContainer = m.open("cups", UI.L("Torneio"), m.home); var run: Dictionary = Store.d.run; var h := UI.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var list := UI.vb(8); var sc := UI.scroll(list); h.add_child(sc)
+	var v: VBoxContainer = m.open("cups", UI.L("Torneio"), m.home); var run: Dictionary = Store.d.run; var h := UI.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var list := UI.vb(8); var sc := UI.scroll(list, "copas"); h.add_child(sc)
 	for i in Data.CUPS.size():
 		var c: Array = Data.CUPS[i]; var on := Store.cup_open(i); var pl := int(Store.d.cups.get(str(i), 99)); var live: bool = run.has("cup") and int(run.cup) == i; var b := Button.new(); UI.foc(b); b.custom_minimum_size.y = 66; b.add_theme_stylebox_override("normal", UI.box(Color("#3a2fa0") if i == _cup else Color("#241d68"), 12, UI.GOLD if i == _cup else Color.TRANSPARENT, 3 if i == _cup else 0)); b.add_theme_stylebox_override("hover", b.get_theme_stylebox("normal")); b.add_theme_stylebox_override("pressed", UI.box(Color("#4a3cc0"), 12))
 		var r := UI.hb(12); r.set_anchors_preset(Control.PRESET_FULL_RECT); r.offset_left = 14; r.offset_right = -14; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.add_child(UI.pic("cup" if on else "lock", 34, Color(c[2]) if on else Color("#7d77b5"))); r.add_child(UI.grow(UI.label(UI.L(c[0]), 24, Color.WHITE if on else Color("#9d98cc"), UI.font_h)))
@@ -193,7 +193,7 @@ func goals() -> void:
 func settings() -> void:
 	var v: VBoxContainer = m.open("settings", UI.L("Opções"), m.home); var h := UI.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var tabs := UI.vb(8); tabs.custom_minimum_size.x = 230; h.add_child(tabs)
 	for t in [["Gráficos", "phone"], ["Áudio", "sound"], ["Controles", "drift"], ["Jogabilidade", "flag"], ["Sistema", "gear"]]: tabs.add_child(UI.button(UI.L(t[0]), func(): _tab = t[0]; settings(), "main" if t[0] == _tab else "dark", t[1], 22, 58))
-	var b := UI.vb(16); h.add_child(UI.grow(UI.panel(UI.scroll(b), Color(UI.PANEL, .92), 20, 16)))
+	var b := UI.vb(16); h.add_child(UI.grow(UI.panel(UI.scroll(b, "opcoes " + _tab), Color(UI.PANEL, .92), 20, 16)))
 	match _tab:
 		"Gráficos":
 			b.add_child(_choice(UI.L("Qualidade"), ["Baixa", "Média", "Alta", "Ultra"], "gfx")); b.add_child(_choice(UI.L("Sombras"), ["Desligadas", "Simples", "Completas"], "shadow")); b.add_child(_choice(UI.L("Limite de FPS"), ["30", "60", "90", "120"], "fps", Callable(), [30, 60, 90, 120])); b.add_child(_slider(UI.L("Resolução de renderização"), "scale", 50, 100, 5))
