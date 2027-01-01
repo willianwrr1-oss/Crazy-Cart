@@ -90,7 +90,7 @@ func _mark(b: Button, on: bool) -> void:
 	b.add_theme_stylebox_override("normal", UI.box(Color("#3a2fa0") if on else Color("#241d68"), 12, UI.GOLD if on else Color.TRANSPARENT, 3 if on else 0)); b.add_theme_stylebox_override("hover", b.get_theme_stylebox("normal"))
 func _track_cell(i: int, on: bool) -> Button:
 	var t := Data.track(i); var b := Button.new(); UI.foc(b); b.custom_minimum_size = Vector2(150, 132); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_contents = true; b.add_theme_stylebox_override("pressed", UI.box(Color("#4a3cc0"), 12)); _mark(b, false); var th: Dictionary = Data.THEMES[t.theme]
-	var o := Control.new(); o.set_anchors_preset(Control.PRESET_FULL_RECT); o.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(o); var best: int = int(Store.res(i).get("place", 99)); var lock := UI.icon("lock"); var star := UI.icon("cup"); var tk := trk(i)
+	var o := Control.new(); o.set_anchors_preset(Control.PRESET_FULL_RECT); o.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(o); var best: int = int(Store.res(i).get("quick", 99)); var lock := UI.icon("lock"); var star := UI.icon("cup"); var tk := trk(i)
 	o.draw.connect(func():
 		var c := Color(th.sky[0]).lerp(Color(th.ground), .35) if on else Color("#3a3566"); o.draw_style_box(UI.box(c, 9), Rect2(6, 6, o.size.x - 12, 82)); var mp := UI.map_points(tk, Rect2(14, 14, o.size.x - 28, 66)); o.draw_polyline(mp.main, Color(0, 0, 0, .3), 7, true); o.draw_polyline(mp.main, Color(1, 1, 1, 1.0 if on else .35), 3.5, true)
 		if not on: o.draw_texture_rect(lock, Rect2(o.size.x * .5 - 15, 30, 30, 30), false)
@@ -131,7 +131,7 @@ func cups() -> void:
 	d.add_child(UI.hb(12, [UI.grow(UI.title(UI.L(cu[0]), 32, Color(cu[2]).lightened(.25))), UI.chip(UI.L("Prêmios ×%s") % str(cu[1]), UI.LINE)])); var rl := UI.vb(6); d.add_child(UI.scroll(rl))
 	for k in Data.ROUNDS:
 		var i := Data.cup_track(_cup, k); var sk := Store.cup_sky(_cup, k); var t := Data.track(i); var done: bool = mine and k < int(run.round); var now: bool = mine and k == int(run.round); var best := int(Store.res(i).get("cup", 99)); var th: Dictionary = Data.THEMES[t.theme]
-		var row := UI.hb(12, [UI.label(str(k + 1), 26, UI.GOLD if now else UI.MUTED, UI.font_b), UI.outline(trk(i), Vector2(70, 46), Color.WHITE if Store.has_track(i) else Color("#6d68a0"), 3.0), UI.grow(UI.vb(0, [UI.label(UI.L(t.name), 22, Color.WHITE, UI.font_h), UI.label("%s · %s · %s" % [UI.L(th.name), UI.L(Data.SHAPES[t.shape].name), UI.L(Data.SURF_NAME[Data.surf(i, sk)])], 15, UI.MUTED)]))] + (_sky_chips(i, sk) if mine and not done else []))
+		var row := UI.hb(12, [UI.label(str(k + 1), 26, UI.GOLD if now else UI.MUTED, UI.font_b), UI.outline(trk(i), Vector2(70, 46), Color.WHITE, 3.0), UI.grow(UI.vb(0, [UI.label(UI.L(t.name), 22, Color.WHITE, UI.font_h), UI.label("%s · %s · %s" % [UI.L(th.name), UI.L(Data.SHAPES[t.shape].name), UI.L(Data.SURF_NAME[Data.surf(i, sk)])], 15, UI.MUTED)]))] + (_sky_chips(i, sk) if mine and not done else []))
 		if done: row.add_child(UI.pic("check", 26, UI.GREEN))
 		elif best <= 3: row.add_child(UI.pic("cup", 26, [UI.GOLD, Color("#dfe6f2"), Color("#e89a5a")][best - 1]))
 		rl.add_child(UI.panel(row, Color(1, 1, 1, .10 if now else .04), 8, 10, UI.GOLD if now else Color.TRANSPARENT))

@@ -135,9 +135,10 @@ func settle(r: Dictionary) -> Dictionary:
 		if o.record: add.call(UI.L("Recorde da volta"), 200)
 	tr.place = mini(int(tr.get("place", 99)), me.place)
 	if cup: tr.cup = mini(int(tr.get("cup", 99)), me.place)
+	if c.mode == "quick": tr.quick = mini(int(tr.get("quick", 99)), me.place)
 	Store.d.res[str(int(c.track))] = tr
 	st.races += 1; st.wins += int(me.place == 1); st.podiums += int(me.place <= 3); st.coins += me.coins; st.overtakes += me.over; st.hits += me.hits; st.minis += me.minis; st.time += me.t; st.km += float(Screens.trk(c.track).len) * c.laps * .003; st.top = maxf(st.top, me.top)
-	Store.earn(o.total); o.open = Store.open_by(int(c.track), me.place)
+	Store.earn(o.total); o.open = Store.open_by(int(c.track), me.place) if c.mode == "quick" else []   # torneio só abre copas
 	if cup:
 		var run: Dictionary = Store.d.run; o.pts = Data.POINTS[me.place - 1]
 		for q in r.order: run.pts[int(q.id)] = int(run.pts[int(q.id)]) + Data.POINTS[r.order.find(q)]

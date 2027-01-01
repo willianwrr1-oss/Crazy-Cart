@@ -447,7 +447,7 @@ O download abriu no navegador. Toque no arquivo baixado para instalar.|The downl
 recorde|record|récord
 Controle conectado|Controller connected|Control conectado
 Toque na tela|Touch screen|Pantalla táctil
-Termine a %s entre os três primeiros, no torneio ou no jogo rápido|Finish %s in the top three, in the tournament or a quick race|Termina %s entre los tres primeros, en el torneo o en la partida rápida
+Termine a %s entre os três primeiros, no jogo rápido|Finish %s in the top three in quick race|Termina %s entre los tres primeros, en carrera rápida
 Dia|Day|Día
 Noite|Night|Noche
 Nevando|Snowing|Nevando

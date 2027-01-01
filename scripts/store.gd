@@ -60,6 +60,9 @@ func _ready() -> void:
 		_merge(d, l)
 		if not l.has("v16"): _to_16()
 	if not d.set.pad15: d.set.pad15 = true; d.set.auto_pad = true   # 1.5.0: soltar o freio volta a acelerar também no controle
+	if not d.has("v181"):     # colocação do jogo rápido passa a ser guardada à parte; o que já estava visível fica
+		for k in d.res: if d.res[k].has("place") and not d.res[k].has("quick"): d.res[k].quick = d.res[k].place
+		d.v181 = true; _dirty = true
 	apply(); _check_crash(); get_tree().root.size_changed.connect(apply)
 func _merge(base: Dictionary, over: Dictionary) -> void:
 	for k in over:
@@ -133,8 +136,8 @@ func _to_16() -> void:
 	for i in seq: open_by(i, int(r[str(i)].get("place", 99)))
 	_dirty = true
 ## O que falta para abrir a pista.
-func need(i: int) -> String: return UI.L("Termine a %s entre os três primeiros, no torneio ou no jogo rápido") % UI.L(Data.track(i - 1).name)
-## Pódio abre a própria pista (se foi corrida no torneio ainda fechada) e a seguinte. Devolve as que abriram.
+func need(i: int) -> String: return UI.L("Termine a %s entre os três primeiros, no jogo rápido") % UI.L(Data.track(i - 1).name)
+## Pódio no jogo rápido abre a pista seguinte (o torneio não chama isto desde a 1.8.1). Devolve as que abriram.
 func open_by(track: int, place: int) -> Array:
 	var out := []
 	if place <= 3:
