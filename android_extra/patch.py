@@ -15,3 +15,7 @@ provider = '''<provider android:name="com.willian.crazycart.UpdateFileProvider"
     </application>'''
 assert '</application>' in s, 'manifesto inesperado'
 man.write_text(s.replace('</application>', provider, 1))
+
+# avisa ao jogo que a classe Java está neste build
+v = pathlib.Path('scripts/version.gd'); t = v.read_text(encoding='utf-8'); assert 'const JAVA := false' in t, 'version.gd sem a marca JAVA'
+v.write_text(t.replace('const JAVA := false', 'const JAVA := true'), encoding='utf-8')

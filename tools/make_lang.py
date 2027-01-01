@@ -166,7 +166,7 @@ pistas|tracks|pistas
 • Derrape segurando o botão na curva. A barra muda de cor: amarelo, azul e rosa dão miniturbos cada vez maiores.|• Hold the button to drift in corners. The bar changes colour: yellow, blue and pink give bigger and bigger mini-turbos.|• Derrapa manteniendo el botón en la curva. La barra cambia de color: amarillo, azul y rosa dan miniturbos cada vez mayores.
 • Largada: segure o acelerador (ou a derrapagem) no último segundo da contagem.|• Start: hold the accelerator (or drift) in the last second of the countdown.|• Salida: mantén el acelerador (o el derrape) en el último segundo de la cuenta.
 • Moedas viram dinheiro e deixam o carro um pouco mais rápido.|• Coins become money and make your car slightly faster.|• Las monedas se vuelven dinero y aceleran un poco el auto.
-• O escudo segura um ataque. Guarde a banana para quem vem colado.|• The shield blocks one attack. Save the banana for whoever is on your tail.|• El escudo detiene un ataque. Guarda la banana para quien venga pegado.
+• O escudo segura um ataque. Guarde o óleo para quem vem colado.|• The shield blocks one attack. Save the oil for whoever is on your tail.|• El escudo detiene un ataque. Guarda el aceite para quien venga pegado.
 • Siga colado em outro carro para pegar o vácuo.|• Stay close behind another car to catch its slipstream.|• Sigue de cerca a otro auto para aprovechar el rebufo.
 • Troque o pneu conforme o piso da pista.|• Change tyres to match the track surface.|• Cambia las llantas según el piso.
 A mais rápida nas retas, frágil nas batidas|Fastest on the straights, fragile in a crash|La más rápida en rectas, frágil en choques
@@ -188,7 +188,7 @@ Perde menos fora do asfalto|Loses less off the asphalt|Pierde menos fuera del as
 Pesado: empurra quem estiver no caminho|Heavy: shoves anyone in the way|Pesado: empuja a quien se cruce
 Potência, aceleração e velocidade máxima|Power, acceleration and top speed|Potencia, aceleración y velocidad máxima
 Retomada e distribuição de potência|Pick-up and power delivery|Recuperación y entrega de potencia
-Banana|Banana|Banana
+Poça de óleo|Oil slick|Charco de aceite
 Bomba|Bomb|Bomba
 Campo|Countryside|Campo
 Melão azul|Blue melon|Melón azul
@@ -440,6 +440,8 @@ Botões trocados|Buttons swapped|Botones intercambiados
 %s passou a usar %s.|%s now uses %s.|%s ahora usa %s.
 Cancela sozinho em %d s|Cancels in %d s|Se cancela en %d s
 O controle foi desconectado.|The controller was disconnected.|El control se desconectó.
+O download abriu no navegador. Toque no arquivo baixado para instalar.|The download opened in your browser. Tap the downloaded file to install.|La descarga se abrió en el navegador. Toca el archivo descargado para instalar.
+recorde|record|récord
 Controle conectado|Controller connected|Control conectado
 Toque na tela|Touch screen|Pantalla táctil
 '''

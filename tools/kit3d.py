@@ -20,6 +20,8 @@ class P:
         s.bm.transform(m)
         if sc[0] * sc[1] * sc[2] < 0: bmesh.ops.reverse_faces(s.bm, faces=s.bm.faces)
         return s
+    def paint(s, col, em=0.0):
+        s.col = hexc(col); s.em = em; return s
     def copy(s):
         return P(s.bm.copy(), s.mat, s.col, s.em, s.ang)
     def mir(s):

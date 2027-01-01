@@ -659,9 +659,9 @@
 "• Coins become money and make your car slightly faster.",
 "• Las monedas se vuelven dinero y aceleran un poco el auto."
 ],
-"• O escudo segura um ataque. Guarde a banana para quem vem colado.": [
-"• The shield blocks one attack. Save the banana for whoever is on your tail.",
-"• El escudo detiene un ataque. Guarda la banana para quien venga pegado."
+"• O escudo segura um ataque. Guarde o óleo para quem vem colado.": [
+"• The shield blocks one attack. Save the oil for whoever is on your tail.",
+"• El escudo detiene un ataque. Guarda el aceite para quien venga pegado."
 ],
 "• Siga colado em outro carro para pegar o vácuo.": [
 "• Stay close behind another car to catch its slipstream.",
@@ -747,9 +747,9 @@
 "Pick-up and power delivery",
 "Recuperación y entrega de potencia"
 ],
-"Banana": [
-"Banana",
-"Banana"
+"Poça de óleo": [
+"Oil slick",
+"Charco de aceite"
 ],
 "Bomba": [
 "Bomb",
@@ -1754,6 +1754,14 @@
 "O controle foi desconectado.": [
 "The controller was disconnected.",
 "El control se desconectó."
+],
+"O download abriu no navegador. Toque no arquivo baixado para instalar.": [
+"The download opened in your browser. Tap the downloaded file to install.",
+"La descarga se abrió en el navegador. Toca el archivo descargado para instalar."
+],
+"recorde": [
+"record",
+"récord"
 ],
 "Controle conectado": [
 "Controller connected",

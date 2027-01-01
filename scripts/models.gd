@@ -52,6 +52,8 @@ static func material(key: String) -> Material:
 	if key == "vc" or key == "vc_sway":
 		m = ShaderMaterial.new(); m.shader = load("res://shaders/vc.gdshader")
 		if key == "vc_sway": m.set_shader_parameter("sway", 0.022)
+	elif key == "oil":
+		m = StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.roughness = .28; m.metallic_specular = .35
 	elif key == "paint":
 		m = ShaderMaterial.new(); m.shader = load("res://shaders/paint.gdshader")
 	else:

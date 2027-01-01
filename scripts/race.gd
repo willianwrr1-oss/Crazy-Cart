@@ -170,7 +170,7 @@ func _skid(dt: float) -> void:
 			for o in [0, 2]: for v in [s[i][o], s[i][o + 1], s[i + 1][o], s[i][o + 1], s[i + 1][o + 1], s[i + 1][o]]: im.surface_add_vertex(v)
 	im.surface_end()
 
-# ---------------------------------------------------------------- melões, bananas e explosões
+# ---------------------------------------------------------------- melões, oils e explosões
 func _entities() -> void:
 	var seen := {}
 	for s in sim.shots:
@@ -185,10 +185,15 @@ func _entities() -> void:
 		else: m.position.y = .2; m.rotation = Vector3(-s.age * 13.0, atan2(-s.vel.x, -s.vel.z), 0)
 	for id in shot_nodes.keys(): if not seen.has(id): shot_nodes[id].queue_free(); shot_nodes.erase(id)
 	seen.clear()
-	for b in sim.bananas:
+	for b in sim.oils:
 		seen[b.id] = true
-		if not ban_nodes.has(b.id): var n := Models.node("banana"); add_child(n); ban_nodes[b.id] = n; n.position = b.pos; n.rotation.y = b.id * 1.7
-		var u := minf(1.0, b.age * 4.0); ban_nodes[b.id].scale = Vector3.ONE * 1.35 * (u + sin(u * PI) * .4); ban_nodes[b.id].position.y = b.pos.y + (1.0 - u) * 1.2
+		if not ban_nodes.has(b.id):
+			var n := Models.node("oleo", {vc = Models.material("oil")}); add_child(n); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ban_nodes[b.id] = n
+			# deitada no piso, acompanhando a inclinação da pista
+			var mi := track.main.locate_all(b.pos); var P := track.main; var c := track.in_cut(b.pos, mi, .5)
+			if not c.is_empty(): P = track.path(c[0]); mi = c[1]
+			var up := (Vector3.UP - P.right[mi] * P.bank[mi] - P.tan[mi] * P.slope[mi]).normalized(); var fw := P.tan[mi].slide(up).normalized(); n.basis = Basis(fw.cross(up), up, -fw) * Basis(Vector3.UP, b.id * 1.7); n.position = b.pos; n.position.y = P.height(b.pos, mi) + .02; n.set_meta("b", n.basis)
+		var u := minf(1.0, b.age * 3.0); var dry := clampf((45.0 - b.age) / 3.0, .01, 1); ban_nodes[b.id].basis = (ban_nodes[b.id].get_meta("b") as Basis) * Basis.from_scale(Vector3.ONE * maxf(.05, (u + sin(u * PI) * .18) * dry * (.8 if int(b.get("n", 0)) > 0 else 1.0)))
 	for id in ban_nodes.keys(): if not seen.has(id): ban_nodes[id].queue_free(); ban_nodes.erase(id)
 
 func burst(p: Vector3, o: Dictionary) -> void:
@@ -227,24 +232,25 @@ func _events() -> void:
 			"box":
 				_snd("caixa", k); burst(track.boxes[e.i], {n = 22, life = .55, size = .3, c = Color("#8fe8ff"), c2 = Color(.7, .3, 1, 0), v = 9.0, spread = 180.0, add = true})
 			"item": if mine: Audio.play("item"); hud.toast(UI.L(Data.ITEMS[k.item].name), Color(str(Data.ITEMS[k.item].c)).lightened(.3))
-			"coin": if mine: Audio.play("moeda", .55, 1.0 + minf(.5, fmod(k.coins, 10) * .035)); burst(track.coins[e.i], {n = 8, life = .35, size = .22, c = UI.GOLD, v = 4.0, spread = 180.0, add = true})
+			"coin": if mine: Audio.play("moeda", .55, 1.0 + minf(.5, fmod(k.coins, 10) * .035)); burst(track.coins[e.i], {n = 6, life = .55, size = .42, c = UI.GOLD, c2 = Color(1, .76, .1, 0), v = 4.5, spread = 60.0, g = -4.0, tex = UI.icon("cifrao")})
 			"pad": _snd("faixa", k); if mine: shake = .35; vib(25)
 			"smash": _snd("caixote", k); burst(track.obst[e.i].pos + Vector3.UP * .7, {n = 16, life = .7, size = .35, c = Color("#c08a4c"), c2 = Color("#8f6231"), v = 9.0, spread = 80.0, g = -20.0}); if mine: shake = .6; vib(40)
 			"use":
-				_snd({melao_verde = "tiro", melao_verde3 = "tiro", melao_amarelo = "busca", melao_azul = "azul", banana = "banana", bomba = "tiro", raio = "raio", turbo = "turbo", mega = "mega", escudo = "escudo", ima = "ima"}[e.item], k)
+				_snd({melao_verde = "tiro", melao_verde3 = "tiro", melao_amarelo = "busca", melao_azul = "azul", oleo = "oleo", bomba = "tiro", raio = "raio", turbo = "turbo", mega = "mega", escudo = "escudo", ima = "ima"}[e.item], k)
 				if e.item == "raio": hud.flash(Color(1, 1, .8, .75)); if not mine: Audio.play("raio", .8)
 				if mine and e.item in ["turbo", "mega"]: shake = .6; vib(40)
 				if e.item == "melao_azul" and not mine: Audio.play("azul", .5)
 			"hit":
-				_snd("acerto", k); _snd("rodar", k, .8); burst(k.pos + Vector3.UP, {n = 14, life = .6, size = .32, c = Color("#ffe14d"), v = 6.0, spread = 180.0, add = true}); if mine: shake = 1.0; vib(120); hud.flash(Color(1, .1, .2, .28)); 
+				_snd("acerto", k); _snd("rodar", k, .8); burst(k.pos + Vector3.UP, {n = 9, life = .8, size = .5, c = UI.GOLD, c2 = Color(1, .7, .1, 0), v = 7.0, spread = 75.0, g = -13.0, tex = UI.icon("cifrao")}); if mine: shake = 1.0; vib(120); hud.flash(Color(1, .1, .2, .28)); 
 				if e.by == me and not mine: hud.toast(UI.L("Acertou %s!") % k.name, UI.GREEN)
+			"oil": _snd_at("oleo", e.p); burst(e.p + Vector3.UP * .2, {n = 18, life = .6, size = .28, c = Color("#15151f"), c2 = Color("#2a1b4a"), v = 7.0, spread = 75.0, g = -18.0})
 			"block": _snd("bloqueio", k); if mine: hud.toast(UI.L("Defendido!"), UI.CYAN)
 			"zap": _snd("encolhe", k, .6); burst(k.pos + Vector3.UP, {n = 12, life = .3, size = .4, c = Color("#fff27a"), v = 5.0, spread = 180.0, add = true}); if mine: shake = .8; vib(80)
 			"boom": boom(e.p, e.r); var ds: float = e.p.distance_to(me.pos); Audio.play("explosao", clampf(1.0 - ds / 90.0, .05, 1)); shake = maxf(shake, clampf(1.4 - ds / 30.0, 0, 1.4))
 			"ping": if e.p.distance_to(me.pos) < 40.0: Audio.play("ricochete", .4)
 			"gone":
 				# melão estourado: polpa e casca voando
-				if e.has("m"): _snd_at("banana", e.p); burst(e.p + Vector3.UP * .3, {n = 20, life = .7, size = .30, c = {melao_verde = Color("#ff4f5e"), melao_amarelo = Color("#fff0b8"), melao_azul = Color("#8fe3ff")}[e.m], c2 = {melao_verde = Color("#2f9a3f"), melao_amarelo = Color("#ffc21a"), melao_azul = Color("#1c49d8")}[e.m], v = 8.0, spread = 85.0, g = -18.0})
+				if e.has("m"): _snd_at("polpa", e.p); burst(e.p + Vector3.UP * .3, {n = 20, life = .7, size = .30, c = {melao_verde = Color("#ff4f5e"), melao_amarelo = Color("#fff0b8"), melao_azul = Color("#8fe3ff")}[e.m], c2 = {melao_verde = Color("#2f9a3f"), melao_amarelo = Color("#ffc21a"), melao_azul = Color("#1c49d8")}[e.m], v = 8.0, spread = 85.0, g = -18.0})
 				burst(e.p, {n = 10, life = .35, size = .5, c = Color(1, 1, 1, .8), v = 4.0, spread = 180.0})
 			"draft": hud.toast(UI.L("Vácuo!"), UI.CYAN)
 			"cut": hud.toast(UI.L("Atalho!"))

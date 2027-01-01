@@ -14,9 +14,10 @@ func _ready() -> void:
 	add_child(api); add_child(dl); api.timeout = 12.0; api.request_completed.connect(_on_api); dl.request_completed.connect(_on_dl)
 	if FileAccess.file_exists("user://update.apk"): DirAccess.remove_absolute(ProjectSettings.globalize_path("user://update.apk"))
 func _activity(): return Engine.get_singleton("AndroidRuntime").getActivity()
-## Classe Java incluída no build do GitHub (android_extra). Sem ela, usa o abridor de arquivos do Godot.
+## Classe Java incluída no build do GitHub (android_extra). Procurar uma classe que não existe derruba o app
+## no Godot 4.4 (JavaClassWrapper não limpa a exceção), por isso a marca V.JAVA.
 func _java():
-	if not Engine.has_singleton("AndroidRuntime"): return null
+	if not V.JAVA or not Engine.has_singleton("AndroidRuntime"): return null
 	return JavaClassWrapper.wrap("com.willian.crazycart.CartUpdater")
 func check() -> void:
 	if busy: return
@@ -37,7 +38,7 @@ static func parse_release(j: Dictionary) -> Dictionary:
 	return o
 func install() -> void:
 	if busy or apk_url == "": return
-	if not OS.has_feature("android"): OS.shell_open(apk_url); return
+	if not OS.has_feature("android") or not V.JAVA: OS.shell_open(apk_url); status.emit(UI.L("O download abriu no navegador. Toque no arquivo baixado para instalar."), true); return
 	var j = _java()
 	if j and not j.canInstall(_activity()): j.askPermission(_activity()); status.emit(UI.L("Permita instalar apps, volte e toque de novo."), true); return
 	busy = true; dl.download_file = "user://update.apk"
@@ -49,4 +50,3 @@ func _on_dl(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray) 
 	var path := ProjectSettings.globalize_path("user://update.apk"); var j = _java()
 	if j:
 		var msg := str(j.install(_activity(), path)); status.emit(UI.L("Confirme a instalação.") if msg == "" else msg, msg != "")
-	else: OS.shell_open(path); status.emit(UI.L("Confirme a instalação."), true)

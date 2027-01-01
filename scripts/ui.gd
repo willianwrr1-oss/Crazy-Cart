@@ -27,7 +27,7 @@ static func L(s: String) -> String:
 	var e = _lang.get(s); return s if e == null else e[0 if l == "en" else 1]
 static var _ic := {}
 static func icon(n: String) -> Texture2D:
-	if not _ic.has(n): _ic[n] = load("res://assets/ui/%s.%s" % [n, "png" if n.begins_with("item_") or n in ["logo", "icon"] else "svg"])
+	if not _ic.has(n): _ic[n] = load("res://assets/ui/%s.%s" % [n, "png" if n.begins_with("item_") or n in ["logo", "icon", "cifrao"] else "svg"])
 	return _ic[n]
 static func money(n: int) -> String:
 	var s := str(absi(n)); var o := ""

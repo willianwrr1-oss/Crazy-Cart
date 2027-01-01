@@ -1,5 +1,6 @@
-Crazy Cart 1.2.0
+Crazy Cart 1.3.0
 
-- Itens de ataque agora sao meloes: verde, amarelo (persegue) e azul (vai atras do lider)
-- Desenho 3D, icone, cor, nome e textos novos nos tres idiomas; o melao rola na pista e estoura em pedacos
-- Corrida salva na versao anterior continua abrindo
+- Banana virou poca de oleo: fica deitada na pista, derruba ate 2 carros e seca em 45 segundos
+- Estrelas viraram cifrao ($): moeda, bomba, efeito ao pegar moeda e ao ser atingido
+- Marca de estrela no recorde e icones de estrela dos menus removidos
+- Atualizacao pelo app: se faltar o instalador no APK, o download abre no navegador em vez de fechar o jogo

@@ -10,9 +10,9 @@ func go() -> void:
 	for a in [[Vector3(-40, 35, 0), 1.7, Color("#fff4e0")], [Vector3(-10, -140, 0), .9, Color("#8fb4ff")]]:
 		var l := DirectionalLight3D.new(); l.rotation_degrees = a[0]; l.light_energy = a[1]; l.light_color = a[2]; vp.add_child(l)
 	var cam := Camera3D.new(); vp.add_child(cam); cam.fov = 24; Models.material("vc").set_shader_parameter("glow", 1.1)
-	for it in {melao_verde = [18, 25], melao_amarelo = [22, 25], melao_azul = [26, 25], banana = [12, -20], bomba = [5, 25], raio = [0, 18], turbo = [0, 20], mega = [0, 25], escudo = [0, 22], ima = [0, 20], moeda = [0, 25]}.keys():
-		var n := Models.node(it); vp.add_child(n); var bb: AABB = n.mesh.get_aabb(); var c := bb.get_center(); var r := bb.size.length() * .5
-		var a := .55; var el: float = {melao_verde = .55, melao_amarelo = .5, melao_azul = .5, banana = .35}.get(it, .18); if it in ["raio", "escudo", "moeda", "ima", "mega", "turbo", "bomba"]: a = .35
+	for it in {melao_verde = [18, 25], melao_amarelo = [22, 25], melao_azul = [26, 25], oleo = [12, -20], bomba = [5, 25], raio = [0, 18], turbo = [0, 20], mega = [0, 25], escudo = [0, 22], ima = [0, 20], moeda = [0, 25]}.keys():
+		var n := Models.node("lata" if it == "oleo" else it); vp.add_child(n); var bb: AABB = n.mesh.get_aabb(); var c := bb.get_center(); var r := bb.size.length() * .5
+		var a := .55; var el: float = {melao_verde = .55, melao_amarelo = .5, melao_azul = .5, oleo = .35}.get(it, .18); if it in ["raio", "escudo", "moeda", "ima", "mega", "turbo", "bomba"]: a = .35
 		cam.position = c + Vector3(sin(a) * cos(el), sin(el), cos(a) * cos(el)) * r / tan(deg_to_rad(12)) * .86; cam.look_at(c)
 		for q in 4: await process_frame
 		var im := vp.get_texture().get_image(); im.resize(192, 192, Image.INTERPOLATE_LANCZOS); im.save_png("res://assets/ui/item_%s.png" % it); n.free()

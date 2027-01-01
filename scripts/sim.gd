@@ -16,7 +16,7 @@ var diff := 1
 var assist := true
 var events: Array = []
 var shots: Array = []     # melões e bombas em movimento
-var bananas: Array = []
+var oils: Array = []
 var box_t := PackedFloat32Array()
 var coin_t := PackedFloat32Array()
 var obst_t := PackedFloat32Array()
@@ -51,10 +51,10 @@ func human() -> Kart:
 
 # ---------------------------------------------------------------- salvamento
 func save() -> Dictionary:
-	return {track = track.info.id, laps = laps, time = time, tick = tick, diff = diff, karts = karts.map(func(k): return k.save()), shots = shots.duplicate(true), bananas = bananas.duplicate(true),
+	return {track = track.info.id, laps = laps, time = time, tick = tick, diff = diff, karts = karts.map(func(k): return k.save()), shots = shots.duplicate(true), oils = oils.duplicate(true),
 		box_t = box_t, coin_t = coin_t, obst_t = obst_t, finished = finished, over = over, rng = [rng.seed, rng.state], uid = _uid}
 func restore(t: Track, d: Dictionary) -> void:
-	track = t; surf_i = Data.SURF.find(t.theme.surf); laps = d.laps; time = d.time; tick = d.tick; diff = d.diff; shots = d.shots.duplicate(true); bananas = d.bananas.duplicate(true)
+	track = t; surf_i = Data.SURF.find(t.theme.surf); laps = d.laps; time = d.time; tick = d.tick; diff = d.diff; shots = d.shots.duplicate(true); oils = d.get("oils", d.get("bananas", [])).duplicate(true)
 	box_t = d.box_t; coin_t = d.coin_t; obst_t = d.obst_t; finished = d.finished; over = d.over; rng.seed = d.rng[0]; rng.state = d.rng[1]; _uid = d.uid
 	for s in shots: s.kind = Data.item_id(s.kind)
 	karts.clear()
@@ -322,12 +322,16 @@ func _things() -> void:
 				if absi(int(m.i) - k.idx) > 5: continue
 				var d: Vector3 = track.mover_pos(m, time) - k.pos; d.y = 0
 				if d.length() < float(m.r) + .9: hit(k, "spin")
-	for b in range(bananas.size() - 1, -1, -1):
-		var q: Dictionary = bananas[b]; q.age += DT
+	for b in range(oils.size() - 1, -1, -1):
+		var q: Dictionary = oils[b]; q.age += DT
+		if q.age > 45.0: oils.remove_at(b); continue   # a poça seca
 		for k in karts:
 			if k.id == q.by and q.age < 1.0: continue
 			var d: Vector3 = q.pos - k.pos
-			if absf(d.x) < 1.6 and absf(d.z) < 1.6 and absf(d.y) < 1.4 and d.length() < 1.6: hit(k, "spin", karts[q.by]); ev("gone", null, {p = q.pos}); bananas.remove_at(b); break
+			if k.done or k.air or k.inv_t > 0.0 or k.spin_t > 0.0 or absf(d.x) > 1.9 or absf(d.z) > 1.9 or absf(d.y) > 1.4 or d.length() > 1.85: continue
+			# passa dois carros (ou gasta dois escudos) e some
+			hit(k, "spin", karts[q.by]); ev("oil", k, {p = q.pos}); q.n = int(q.get("n", 0)) + 1
+			if q.n >= 2: oils.remove_at(b); break
 	for i in range(shots.size() - 1, -1, -1): if _shot(shots[i]): shots.remove_at(i)
 
 func _roll(k: Kart) -> String:
@@ -351,7 +355,7 @@ func use_item(k: Kart) -> void:
 		"melao_amarelo": _fire(k, it, f * (maxf(k.speed(), 18.0) + 24.0), 9.0)
 		"melao_azul": _fire(k, it, f * 70.0, 30.0)
 		"bomba": _fire(k, it, f * (maxf(k.speed(), 10.0) + 17.0), 3.2, 10.5)
-		"banana": bananas.append({pos = k.pos - f * 2.9, by = k.id, age = 0.0, id = _uid}); _uid += 1; if bananas.size() > 26: bananas.pop_front()
+		"oleo": oils.append({pos = k.pos - f * 2.9, by = k.id, age = 0.0, id = _uid}); _uid += 1; if oils.size() > 26: oils.pop_front()
 		"raio":
 			for o in karts:
 				if o == k or o.done: continue
@@ -409,8 +413,6 @@ func _shot(s: Dictionary) -> bool:
 		s.pos -= P.right[s.idx] * (l - signf(l) * lm); var n := P.right[s.idx] * signf(l); var vn := (s.vel as Vector3).dot(n)
 		if vn > 0.0: s.vel -= n * vn * 2.0; s.b += 1; ev("ping", null, {p = s.pos})
 	if s.b > 5 or s.life <= 0.0: ev("gone", null, {p = s.pos, m = s.kind}); return true
-	for b in range(bananas.size() - 1, -1, -1):
-		if (bananas[b].pos as Vector3).distance_to(s.pos) < 1.4: ev("gone", null, {p = s.pos, m = s.kind}); bananas.remove_at(b); return true
 	for k in karts:
 		if k.id == s.by and s.age < .6: continue
 		var d := k.pos - s.pos as Vector3; d.y *= .5
@@ -457,7 +459,7 @@ func _think(k: Kart) -> void:
 			if da > 0 and da < 9 + int(v * .5):
 				var ml := M.lat(track.mover_pos(m, time + da * Track.DS / maxf(v, 8.0)), int(m.i))
 				if absf(ml - want) < 3.2: want = ml + (3.4 if ml < 0.0 else -3.4)
-	for b in bananas:
+	for b in oils:
 		var d: Vector3 = b.pos - k.pos; var a := d.dot(P.tan[i])
 		if a > 1.0 and a < 8.0 + v * .7 * k.skill and absf(d.y) < 4.0:
 			var bl := lat + d.dot(P.right[i])
@@ -508,7 +510,7 @@ func _ai_item(k: Kart, atk: float, turn: float) -> void:
 		"melao_amarelo": go = gap < 75.0 and gap > 5.0
 		"melao_azul", "raio": go = k.place > 2
 		"bomba": go = gap > 9.0 and gap < 30.0
-		"banana": go = gb < 24.0 or k.use_t < -6.0
+		"oleo": go = gb < 24.0 or k.use_t < -6.0
 		"turbo": go = absf(turn) < .010 or k.off
 		"mega": go = absf(turn) < .014 or k.off
 		"escudo": go = shots.any(func(s): return s.kind != "melao_verde" and (s.tg == k.id or (s.kind == "melao_azul" and k.place == 1))) or rng.randf() < .004
