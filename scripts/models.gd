@@ -6,6 +6,27 @@ static var _blob := PackedByteArray()
 static var _mesh := {}
 static var _mat := {}
 
+# Programas da placa de vídeo que nunca são descartados. Sem isto, sair da corrida apagava os materiais e a corrida
+# seguinte compilava tudo de novo, num momento em que o aparelho já está carregado (queda no Mali-G68, 01/01/2027).
+static var _shaders := ["bubble", "flat", "ground", "menu_bg", "paint", "road", "sky", "speed", "stage_floor", "stage_sky", "vc", "wall", "water"].map(func(n): return load("res://shaders/%s.gdshader" % n))
+static var _kept := {}
+static var _flags: Array = []
+static func keep(top: Node) -> void:
+	for n in top.find_children("*", "GeometryInstance3D", true, false):
+		var l: Array = [n.material_override, n.material_overlay]; var me: Mesh = null
+		if n is MeshInstance3D:
+			me = n.mesh
+			for i in n.get_surface_override_material_count(): l.append(n.get_surface_override_material(i))
+		elif n is MultiMeshInstance3D: me = n.multimesh.mesh if n.multimesh else null
+		elif n is CPUParticles3D: me = n.mesh
+		if me: for i in me.get_surface_count(): l.append(me.surface_get_material(i))
+		for m in l: if m is StandardMaterial3D: _keep_mat(m)
+static func _keep_mat(m: StandardMaterial3D) -> void:
+	if _flags.is_empty(): for p in m.get_property_list(): if p.type in [TYPE_BOOL, TYPE_INT] and p.usage & PROPERTY_USAGE_STORAGE: _flags.append(p.name)
+	var k := ""
+	for f in _flags: k += str(int(m.get(f))) + ","
+	if not _kept.has(k): _kept[k] = m
+
 static func load_all() -> void:
 	if not _head.is_empty(): return
 	var f := FileAccess.open("res://assets/models.bin", FileAccess.READ)

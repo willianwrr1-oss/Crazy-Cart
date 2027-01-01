@@ -82,10 +82,28 @@ func _pad_lost() -> void:
 	if pause_box: var l := UI.label(UI.L("O controle foi desconectado."), 22, UI.GOLD, UI.font_s, 1); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); l.position.y += 40; l.grow_horizontal = Control.GROW_DIRECTION_BOTH; pause_box.add_child(l)
 ## Mostra por alguns quadros, atrás da tela de carregamento, tudo o que só apareceria no meio da corrida.
 ## Sem isto, o primeiro item, a primeira batida ou a primeira explosão trava o jogo enquanto a placa de vídeo prepara o material.
-func prewarm() -> void:
-	for f in DirAccess.get_files_at("res://assets/audio"): 
+func prewarm(mark := Callable()) -> void:
+	var tell := func(t: String): if mark.is_valid(): mark.call(t)
+	Models.keep(self)
+	# a pista aparece por partes: desenhar tudo pela primeira vez num quadro só sobrecarrega o aparelho
+	tell.call("pista"); var hid := []
+	for c in view.get_children(): if c is VisualInstance3D and not c is Light3D and c.visible: c.visible = false; hid.append(c)
+	for n in nodes: n.visible = false
+	await get_tree().process_frame
+	for q in hid.size():
+		if is_instance_valid(hid[q]): hid[q].visible = true
+		if q % 6 == 5:
+			await get_tree().process_frame
+			if not is_inside_tree(): return
+	tell.call("carros")
+	for n in nodes:
+		n.visible = true; await get_tree().process_frame
+		if not is_inside_tree(): return
+	tell.call("sons")
+	for f in DirAccess.get_files_at("res://assets/audio"):
 		var n := f.get_slice(".", 0)
 		if not n.begins_with("mus_") and not n.begins_with("motor_"): Audio.stream(n, n in ["derrapa", "terra", "vento", "torcida", "chuva"])
+	tell.call("itens")
 	var box := Node3D.new(); add_child(box); box.global_transform = cam.global_transform; var x := 0
 	for it in ["melao_verde", "melao_amarelo", "melao_azul", "caveira", "bomba", "oleo", "escudo", "raio", "ima", "turbo", "mega", "moeda", "caixa", "caixa_aro"]:
 		if not Models.has(it): continue
@@ -100,6 +118,7 @@ func prewarm() -> void:
 	var im: ImmediateMesh = skids.mesh; im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); im.surface_set_color(Color(0, 0, 0, .3))
 	for v in [Vector3(-1, 0, -8), Vector3(1, 0, -8), Vector3(0, 1, -8)]: im.surface_add_vertex(skids.to_local(box.to_global(v)))
 	im.surface_end(); var was := []
+	Models.keep(box); tell.call("efeitos")
 	# fumaça, faísca, poeira e chama dos carros, e o escudo, também entram no aquecimento
 	for n in nodes:
 		for c in n.find_children("*", "CPUParticles3D", true, false): was.append([c, c.emitting]); c.emitting = true

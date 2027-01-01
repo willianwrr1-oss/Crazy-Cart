@@ -55,7 +55,7 @@ func go_back() -> void:
 		else: scr.dialog(UI.L("Sair do jogo?"), "", [[UI.L("Sair"), func(): Store.save(); get_tree().quit(), "main"], [UI.L("Ficar"), func(): pass, "dark"]])
 
 func want_stage(on: bool) -> void:
-	if on and stage == null: stage = Stage.new(); add_child(stage); refresh_car()
+	if on and stage == null: stage = Stage.new(); add_child(stage); refresh_car(); Models.keep(stage)
 	elif not on and stage: stage.queue_free(); stage = null
 func refresh_car() -> void:
 	if stage: var c := Store.car(); stage.show_car(Store.d.cur, c.look, Data.tyre(c.tyre).model)
@@ -105,7 +105,7 @@ func launch(cfg: Dictionary, saved := {}) -> void:
 	race = Race.new(); race.setup(cfg, saved); race.process_mode = Node.PROCESS_MODE_PAUSABLE
 	race.finished.connect(_done); race.restart.connect(func(): launch(cfg)); race.quit_menu.connect(func(): leave_race(); home())
 	add_child(race); cur = "race"; back = Callable(); race.set_process(false)
-	Store.mark("preparando " + tag); await race.prewarm(); _busy = false
+	Store.session += 1; await race.prewarm(func(t): Store.mark("preparando %s de %s" % [t, tag])); _busy = false
 	if race == null: return
 	Store.mark("correndo " + tag)
 	if page:

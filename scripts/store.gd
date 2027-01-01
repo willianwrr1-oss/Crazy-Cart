@@ -14,8 +14,9 @@ const STEP := "user://etapa.txt"
 const FAIL := "user://falha.txt"
 var crashed := ""
 var _step := ""
+var session := 0                 # corridas desde que o app abriu
 func mark(t: String) -> void:
-	_step = t; _write(STEP, "" if t == "" else "%s | %s | memória %d MB, vídeo %d MB | qualidade %d, sombra %d | corridas %d" % [Time.get_datetime_string_from_system(), t, int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1e6), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6), int(d.set.gfx), int(d.set.shadow), int(d.stats.races)])
+	_step = t; _write(STEP, "" if t == "" else "%s | %s | memória livre %d MB, vídeo %d MB | qualidade %d, sombra %d | corridas %d, nesta abertura %d, %d min | programas %d" % [Time.get_datetime_string_from_system(), t, int(OS.get_memory_info().get("available", 0) / 1e6), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6), int(d.set.gfx), int(d.set.shadow), int(d.stats.races), session, Time.get_ticks_msec() / 60000, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE) + RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION)])
 func _write(p: String, t: String) -> void:
 	var f := FileAccess.open(p, FileAccess.WRITE)
 	if f: f.store_string(t); f.close()
@@ -51,7 +52,7 @@ func _ready() -> void:
 		_merge(d, l)
 		if not l.has("v16"): _to_16()
 	if not d.set.pad15: d.set.pad15 = true; d.set.auto_pad = true   # 1.5.0: soltar o freio volta a acelerar também no controle
-	apply(); _check_crash()
+	apply(); _check_crash(); get_tree().root.size_changed.connect(apply)
 func _merge(base: Dictionary, over: Dictionary) -> void:
 	for k in over:
 		if base.has(k) and base[k] is Dictionary and over[k] is Dictionary and k in ["stats", "set"]: _merge(base[k], over[k])
@@ -148,7 +149,9 @@ func apply() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	var vp := get_viewport()
 	if vp:
-		vp.scaling_3d_scale = clampf(float(s.scale) / 100.0, .5, 1.0) * [.70, .85, 1.0, 1.0][int(s.gfx)]
+		# tablet: a cena 3D não passa de Full HD (menos na Ultra). Os menus e botões continuam na resolução da tela
+		var px := float(vp.size.x) * float(vp.size.y); var cap := minf(1.0, sqrt(2.1e6 / maxf(px, 1.0))) if int(s.gfx) < 3 else 1.0
+		vp.scaling_3d_scale = clampf(float(s.scale) / 100.0, .5, 1.0) * minf(cap, [.70, .85, 1.0, 1.0][int(s.gfx)])
 		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][int(s.gfx)]
 		RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048, 4096][int(s.gfx)], true)
 	for b in ["Master", "Music", "Sfx", "Motor"]:
