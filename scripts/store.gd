@@ -16,7 +16,7 @@ var crashed := ""
 var _step := ""
 var session := 0                 # corridas desde que o app abriu
 func mark(t: String) -> void:
-	_step = t; _write(STEP, "" if t == "" else "%s | %s | memória livre %d MB, vídeo %d MB | qualidade %d, sombra %d | corridas %d, nesta abertura %d, %d min | programas %d" % [Time.get_datetime_string_from_system(), t, int(OS.get_memory_info().get("available", 0) / 1e6), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6), int(d.set.gfx), int(d.set.shadow), int(d.stats.races), session, Time.get_ticks_msec() / 60000, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE) + RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION)])
+	_step = t; _write(STEP, "" if t == "" else "%s | v%s | %s | memória livre %d MB, vídeo %d MB | qualidade %d, sombra %d | corridas %d, nesta abertura %d, %d min | programas %d" % [Time.get_datetime_string_from_system(), V.NAME, t, int(OS.get_memory_info().get("available", 0) / 1e6), int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6), int(opt("gfx")), int(opt("shadow")), int(d.stats.races), session, Time.get_ticks_msec() / 60000, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE) + RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION)])
 func _write(p: String, t: String) -> void:
 	var f := FileAccess.open(p, FileAccess.WRITE)
 	if f: f.store_string(t); f.close()
@@ -25,6 +25,14 @@ func _check_crash() -> void:
 	if crashed == "": return
 	var old := FileAccess.get_file_as_string(FAIL) if FileAccess.file_exists(FAIL) else ""
 	_write(FAIL, (crashed + "\n" + old).left(3000)); _write(STEP, "")
+## Menor qualidade em que esta versão já fechou sozinha; -1 se nunca.
+func crash_gfx() -> int:
+	var out := -1
+	if FileAccess.file_exists(FAIL):
+		for l in FileAccess.get_file_as_string(FAIL).split("\n"):
+			if not ("| v%s |" % V.NAME) in l or not "qualidade " in l: continue
+			var q := int(l.get_slice("qualidade ", 1)); out = q if out < 0 else mini(out, q)
+	return out
 ## Texto que o jogador pode copiar e enviar.
 func report() -> String:
 	if not FileAccess.file_exists(FAIL): return ""
@@ -103,7 +111,8 @@ func clear_race() -> void:
 	for p in RACE: if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 # ---- progresso
-func opt(k: String): return d.set[k]
+var trial := {}                  # valores do teste do aparelho: valem, mas nunca são gravados
+func opt(k: String): return trial.get(k, d.set[k])
 func put(k: String, v) -> void: d.set[k] = v; apply(); touch()
 func earn(n: int) -> void: d.cash = int(d.cash) + n; d.stats.cash = int(d.stats.cash) + n; touch()
 func spend(n: int) -> bool:
@@ -145,7 +154,7 @@ func check_goals() -> Array:
 
 ## Aplica vídeo e áudio.
 func apply() -> void:
-	var s: Dictionary = d.set; Engine.max_fps = int(s.fps)
+	var s: Dictionary = d.set.duplicate(); s.merge(trial, true); Engine.max_fps = int(s.fps)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	var vp := get_viewport()
 	if vp:

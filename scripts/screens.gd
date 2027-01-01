@@ -196,6 +196,7 @@ func settings() -> void:
 	var b := UI.vb(16); h.add_child(UI.grow(UI.panel(UI.scroll(b, "opcoes " + _tab), Color(UI.PANEL, .92), 20, 16)))
 	match _tab:
 		"Gráficos":
+			b.add_child(UI.button(UI.L("Avaliar o aparelho e recomendar"), evaluate, "gold", "gear", 22, 58))
 			b.add_child(_choice(UI.L("Qualidade"), ["Baixa", "Média", "Alta", "Ultra"], "gfx")); b.add_child(_choice(UI.L("Sombras"), ["Desligadas", "Simples", "Completas"], "shadow")); b.add_child(_choice(UI.L("Limite de FPS"), ["30", "60", "90", "120"], "fps", Callable(), [30, 60, 90, 120])); b.add_child(_slider(UI.L("Resolução de renderização"), "scale", 50, 100, 5))
 			b.add_child(_toggle(UI.L("Efeitos visuais (fumaça, faíscas, marcas de pneu)"), "fx")); b.add_child(_toggle(UI.L("Mostrar FPS na corrida"), "fpsview"))
 		"Áudio":
@@ -213,6 +214,35 @@ func settings() -> void:
 			b.add_child(UI.hb(10, [UI.grow(UI.button(UI.L("Como jogar"), _help, "dark", "play", 20, 54)), UI.grow(UI.button(UI.L("Créditos"), _credits, "dark", "people", 20, 54))]))
 			if Store.report() != "": b.add_child(UI.button(UI.L("Copiar relatório de falha"), copy_report, "dark", "gear", 20, 54))
 			b.add_child(UI.hb(10, [UI.grow(UI.button(UI.L("Restaurar configurações padrão"), func(): var l = Store.opt("lang"); Store.d.set = Store.defaults(); Store.put("lang", l); settings(), "ghost", "restart", 18, 50)), UI.grow(UI.button(UI.L("Apagar progresso"), func(): dialog(UI.L("Apagar todo o progresso?"), UI.L("Carros, dinheiro, pistas e campeonatos serão apagados. Não dá para desfazer."), [[UI.L("Apagar"), func(): var s = Store.d.set; Store.d = Store.fresh(); Store.d.set = s; Store.clear_race(); Store.save(); Store.save(); m.home(), "main"], [UI.L("Cancelar"), func(): pass, "dark"]]), "ghost", "", 18, 50))]))
+func evaluate() -> void:
+	var t := Bench.new(); m.add_child(t); t.done.connect(_evaluated); t.begin(m)
+const _GN := [["gfx", "Qualidade"], ["shadow", "Sombras"], ["fps", "Limite de FPS"], ["scale", "Resolução de renderização"], ["fx", "Efeitos visuais"]]
+func _gval(k: String, v) -> String:
+	match k:
+		"gfx": return UI.L(["Baixa", "Média", "Alta", "Ultra"][int(v)])
+		"shadow": return UI.L(["Desligadas", "Simples", "Completas"][int(v)])
+		"scale": return "%d%%" % int(v)
+		"fx": return UI.L("Ligados") if v else UI.L("Desligados")
+	return str(int(v))
+func _evaluated(r: Dictionary) -> void:
+	_tab = "Gráficos"; settings()
+	if r.is_empty(): return
+	var ex := UI.vb(8); var same := true
+	ex.add_child(UI.label("%s  ·  %.0f GB  ·  %d × %d%s" % [RenderingServer.get_video_adapter_name(), ceilf(Bench.ram()), DisplayServer.window_get_size().x, DisplayServer.window_get_size().y, "  ·  %.0f Hz" % DisplayServer.screen_get_refresh_rate() if DisplayServer.screen_get_refresh_rate() > 1.0 else ""], 18, UI.MUTED))
+	var ks: Array = r.res.keys(); ks.sort()
+	for i in ks: ex.add_child(UI.hb(10, [UI.grow(UI.label(UI.L(Bench.LEVELS[i].name), 19)), UI.label("%d FPS" % roundi(r.res[i].fps), 19, UI.GREEN if r.res[i].ok else UI.RED, UI.font_b)]))
+	ex.add_child(UI.label(UI.L("Recomendado"), 22, UI.GOLD, UI.font_h))
+	for q in _GN:
+		var a := _gval(q[0], Store.opt(q[0])); var b := _gval(q[0], r.set[q[0]])
+		if a != b: same = false
+		ex.add_child(UI.hb(10, [UI.grow(UI.label(UI.L(q[1]), 19, UI.MUTED)), UI.label(b if a == b else "%s  →  %s" % [a, b], 19, Color.WHITE if a == b else UI.CYAN, UI.font_b)]))
+	var note: String = UI.L("Mesmo no nível mais leve o aparelho não manteve 60 FPS. Limitar em 30 deixa a corrida mais regular.") if r.weak else (UI.L(r.why) if r.why != "" else "")
+	if note != "": var l := UI.wrap(UI.label(note, 17, UI.MUTED)); l.custom_minimum_size.x = 560; ex.add_child(l)
+	if same: dialog(UI.L("Já está no recomendado"), "", [[UI.L("Certo"), func(): pass, "main"]], ex); return
+	dialog(UI.L("Avaliação do aparelho"), "", [[UI.L("Aplicar"), func(): _apply_rec(r.set), "main"], [UI.L("Manter como está"), func(): pass, "dark"]], ex)
+func _apply_rec(s: Dictionary) -> void:
+	for k in s: Store.d.set[k] = s[k]
+	Store.apply(); Store.touch(); Audio.play("compra", .7); settings()
 func copy_report() -> void: DisplayServer.clipboard_set(Store.report()); Audio.play("moeda", .6)
 func _toggle(t: String, key: String) -> Control:
 	var sw := Control.new(); sw.custom_minimum_size = Vector2(76, 40); sw.mouse_filter = Control.MOUSE_FILTER_IGNORE; sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER; sw.draw.connect(func(): var on: bool = Store.opt(key); sw.draw_style_box(UI.box(UI.GREEN if on else Color(1, 1, 1, .14), 20), Rect2(0, 2, 76, 36)); sw.draw_circle(Vector2(56 if on else 20, 20), 14, Color.WHITE))

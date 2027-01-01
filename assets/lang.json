@@ -2018,5 +2018,85 @@
 "%s pulou e escapou": [
 "%s jumped and dodged it",
 "%s saltó y escapó"
+],
+"Avaliar o aparelho e recomendar": [
+"Test device and recommend",
+"Evaluar el dispositivo y recomendar"
+],
+"Avaliando o aparelho": [
+"Testing your device",
+"Evaluando el dispositivo"
+],
+"Testando: %s": [
+"Testing: %s",
+"Probando: %s"
+],
+"Leva cerca de um minuto. Deixe o jogo aberto na tela.": [
+"Takes about a minute. Keep the game open on screen.",
+"Tarda cerca de un minuto. Deja el juego abierto en pantalla."
+],
+"Muito leve": [
+"Very light",
+"Muy ligera"
+],
+"Leve": [
+"Light",
+"Ligera"
+],
+"Alta, sombras simples": [
+"High, simple shadows",
+"Alta, sombras simples"
+],
+"Alta, sombras completas": [
+"High, full shadows",
+"Alta, sombras completas"
+],
+"Recomendado": [
+"Recommended",
+"Recomendado"
+],
+"Efeitos visuais": [
+"Visual effects",
+"Efectos visuales"
+],
+"Ligados": [
+"On",
+"Activados"
+],
+"Desligados": [
+"Off",
+"Desactivados"
+],
+"Avaliação do aparelho": [
+"Device test",
+"Evaluación del dispositivo"
+],
+"Já está no recomendado": [
+"Already at the recommended settings",
+"Ya está en lo recomendado"
+],
+"Aplicar": [
+"Apply",
+"Aplicar"
+],
+"Manter como está": [
+"Keep as is",
+"Dejar como está"
+],
+"Mesmo no nível mais leve o aparelho não manteve 60 FPS. Limitar em 30 deixa a corrida mais regular.": [
+"Even at the lightest level the device could not hold 60 FPS. Capping at 30 makes racing smoother.",
+"Ni en el nivel más ligero el dispositivo mantuvo 60 FPS. Limitar a 30 hace la carrera más estable."
+],
+"O aparelho tem pouca memória.": [
+"The device has little memory.",
+"El dispositivo tiene poca memoria."
+],
+"A memória do aparelho não recomenda a Ultra.": [
+"Device memory is not enough for Ultra.",
+"La memoria del dispositivo no es suficiente para Ultra."
+],
+"O jogo já fechou sozinho nesta versão com qualidade maior.": [
+"This version already closed unexpectedly at higher quality.",
+"Esta versión ya se cerró sola con calidad mayor."
 ]
 }

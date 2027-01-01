@@ -173,6 +173,21 @@ func _rules() -> void:
 		types += got_it.size(); ki.place = 1
 		if zi._roll(ki) in ["melao_azul", "raio", "melao_amarelo"]: bad_it = true
 	ok(types / 200.0 > 7.0 and not bad_it, "itens variados: %.1f tipos em 10 caixas" % (types / 200.0))
+	# avaliação do aparelho: sobe enquanto aguenta, desce se não aguenta, e não grava nada sem aceite
+	var flat := func(f: float): var qt := []; qt.resize(200); qt.fill(1.0 / f); return qt
+	for q in [[[200, 190, 150, 124, 121, 70], 120.0, 5, 60], [[200, 190, 150, 124, 121, 40], 120.0, 4, 120], [[200, 190, 95, 50, 40, 30], 90.0, 2, 90], [[70, 61, 45, 30, 20, 10], 60.0, 1, 60], [[40, 30, 20, 10, 9, 8], 60.0, 0, 30]]:
+		var rr := {}; var li := 2; var up := 1
+		while li >= 0 and li < 6:
+			rr[li] = Bench.score(flat.call(float(q[0][li])))
+			if rr.size() == 1 and not rr[li].ok: up = -1
+			if (up > 0 and not rr[li].ok) or (up < 0 and rr[li].ok): break
+			li += up
+		var p := Bench.pick(rr, q[1]); ok(p.level == q[2] and p.set.fps == q[3], "avaliação %s a %d Hz: nível %d, %d FPS" % [q[0], q[1], p.level, p.set.fps])
+	ok(Bench.ceiling(3.0, -1)[0] == 2 and Bench.ceiling(8.0, -1)[0] == 5 and Bench.ceiling(8.0, 2)[0] == 2 and Bench.ceiling(8.0, 0)[0] == 0, "teto por memória e por fechamento")
+	var keep_set: Dictionary = Store.d.set.duplicate(true); var got_r := [null]; var bt := Bench.new(); m.add_child(bt)
+	bt.fake = func(i): return flat.call([200, 190, 100, 30, 20, 10][i])
+	bt.done.connect(func(x): got_r[0] = x); bt.begin(m); await frames(3)
+	ok(got_r[0] != null and got_r[0].level == 2 and Store.d.set == keep_set and Store.trial.is_empty(), "avaliar não muda as opções"); m.scr._apply_rec(got_r[0].set); ok(int(Store.opt("gfx")) == 1, "aceitar aplica a recomendação"); Store.d.set = keep_set; Store.apply(); m.home(); await frames(2)
 	# caveira: acerta o próximo carro de qualquer distância, na pista com ponte, mesmo pulando; em 1º vai no 2º; escudo segura
 	for q in [[0, 5, false, false], [5, 5, false, false], [58, 9, false, false], [0, 1, false, false], [33, 4, false, true]]:
 		var z2 := Sim.new(); z2.setup(Track.make(q[0]), Race.grid({mode = "quick", track = q[0], laps = 4, diff = 1, tier = 2.0}), 4, 1, 3); z2.autopilot = true
