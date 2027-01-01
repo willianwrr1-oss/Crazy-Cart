@@ -32,7 +32,7 @@ func welcome() -> void:
 		Store.d.first = false; var n := f.text.strip_edges()
 		if n != "": Store.d.name = n
 		Store.touch(); m.home()
-	dialog(UI.L("Bem-vindo ao Crazy Cart"), "", [[UI.L("Começar"), go, "main"]], ex)
+	dialog(UI.L("Bem-vindo ao Kart Racer"), "", [[UI.L("Começar"), go, "main"]], ex)
 func _field(t: String, mx: int) -> LineEdit:
 	var f := LineEdit.new(); f.text = t; f.max_length = mx; f.custom_minimum_size.y = 52; f.add_theme_font_override("font", UI.font_s); f.add_theme_font_size_override("font_size", 24); f.add_theme_stylebox_override("normal", UI.box(UI.INK, 10, UI.LINE, 2)); f.add_theme_stylebox_override("focus", UI.box(UI.INK, 10, UI.CYAN, 2)); f.select_all_on_focus = false; f.caret_column = t.length(); return f
 
@@ -40,7 +40,7 @@ func _field(t: String, mx: int) -> LineEdit:
 func home() -> void:
 	var v: VBoxContainer = m.open("home", "", Callable(), true); m.stage.side = -1.9; m.stage.dist = 7.6; m.stage.high = 1.7; m.stage.auto = true; m.refresh_car()
 	var h := UI.hb(24); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h); var L := UI.vb(9); L.custom_minimum_size.x = 440; L.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(L)
-	var lg := UI.pic("logo", 10); lg.custom_minimum_size = Vector2(430, 216); L.add_child(lg)
+	var lg := UI.pic("logo", 10); lg.custom_minimum_size = Vector2(430, 300); L.add_child(lg)
 	var sv := Store.load_race()
 	if not sv.is_empty(): L.add_child(UI.button(UI.L("Continuar corrida interrompida"), m.resume_saved, "gold", "play", 23, 60))
 	L.add_child(UI.button(UI.L("Torneio"), func(): _cup = int(Store.d.run.cup) if Store.d.run.has("cup") else _best_cup(); cups(), "main", "cup", 32, 74)); L.add_child(UI.button(UI.L("Jogo rápido"), quick, "main" if sv.is_empty() else "dark", "bolt", 28, 64))
@@ -224,7 +224,7 @@ func _slider(t: String, key: String, a: float, z: float, step: float, mute := ""
 	return UI.vb(2, [UI.label(t, 19, UI.MUTED), h])
 func _help() -> void:
 	dialog(UI.L("Como jogar"), "\n".join([UI.L("• Largada: segure o acelerador (ou a derrapagem) no último segundo da contagem."), UI.L("• Derrape segurando o botão na curva. A barra muda de cor: amarelo, azul e rosa dão miniturbos cada vez maiores."), UI.L("• Siga colado em outro carro para pegar o vácuo."), UI.L("• Moedas viram dinheiro e deixam o carro um pouco mais rápido."), UI.L("• O escudo segura um ataque. Guarde o óleo para quem vem colado."), UI.L("• Troque o pneu conforme o piso da pista.")]), [[UI.L("Entendi"), func(): pass, "main"]])
-func _credits() -> void: dialog(UI.L("Créditos"), "CRAZY CART %s\n“Race Crazy. Win Big!”\n\n%s\n%s\n%s" % [m.V.NAME, UI.L("Criação e direção: Willian"), UI.L("Carros, pistas, personagens, sons e músicas originais, feitos para este jogo."), UI.L("Motor Godot 4 (MIT). Fonte Barlow (OFL).")], [[UI.L("Fechar"), func(): pass, "main"]])
+func _credits() -> void: dialog(UI.L("Créditos"), "KART RACER %s\n“Race Hard. Win Big!”\n\n%s\n%s\n%s" % [m.V.NAME, UI.L("Criação e direção: Willian"), UI.L("Carros, pistas, personagens, sons e músicas originais, feitos para este jogo."), UI.L("Motor Godot 4 (MIT). Fonte Barlow (OFL).")], [[UI.L("Fechar"), func(): pass, "main"]])
 # ---------------------------------------------------------------- controle externo
 func _pad_card() -> Control:
 	var on := Pad.connected(); var t := UI.label(Pad.pad_name() if on else UI.L("Nenhum controle conectado"), 22, UI.GREEN if on else Color.WHITE, UI.font_h); var s := UI.wrap(UI.label(UI.L("Pronto para jogar e navegar nos menus.") if on else UI.L("Ligue pelo cabo USB ou pareie no Bluetooth do celular. O jogo reconhece na hora."), 18, UI.MUTED))

@@ -1,4 +1,4 @@
-"""Cenário, obstáculos, itens e largada do Crazy Cart (cores por vértice; alfa = brilho próprio)."""
+"""Cenário, obstáculos, itens e largada do Kart Racer (cores por vértice; alfa = brilho próprio)."""
 from kit3d import *
 import random
 def both(*ps):

@@ -1,6 +1,14 @@
-Crazy Cart 1.3.0
+Kart Racer 1.4.0 (antes Crazy Cart) - inclui tudo da 1.3.0
 
-- Banana virou poca de oleo: fica deitada na pista, derruba ate 2 carros e seca em 45 segundos
-- Estrelas viraram cifrao ($): moeda, bomba, efeito ao pegar moeda e ao ser atingido
-- Marca de estrela no recorde e icones de estrela dos menus removidos
-- Atualizacao pelo app: se faltar o instalador no APK, o download abre no navegador em vez de fechar o jogo
+NOVO NA 1.4.0
+- O jogo agora se chama Kart Racer: nome do app, boas-vindas, creditos e textos nos tres idiomas
+- Logo novo na tela inicial, com o piloto no kart
+- Tela de abertura com o logo
+- Icone novo: piloto no kart, sem letras
+
+DA 1.3.0
+- Poca de oleo no lugar da banana
+- Cifrao no lugar das estrelas e moedas novas
+- O jogo nao fecha mais ao baixar a atualizacao
+
+Progresso, moedas e atualizacao pelo app continuam: o pacote interno e a assinatura sao os mesmos.

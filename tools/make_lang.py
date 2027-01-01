@@ -28,7 +28,7 @@ Atualizar|Update|Actualizar
 Atualização|Update|Actualización
 Baixando... %d%%|Downloading... %d%%|Descargando... %d%%
 Baixar e instalar|Download and install|Descargar e instalar
-Bem-vindo ao Crazy Cart|Welcome to Crazy Cart|Bienvenido a Crazy Cart
+Bem-vindo ao Kart Racer|Welcome to Kart Racer|Bienvenido a Kart Racer
 Bom|Good|Bueno
 CHEGADA|FINISH|META
 CONTRAMÃO|WRONG WAY|CONTRAMANO

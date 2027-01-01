@@ -1,4 +1,4 @@
-"""Carros, pilotos, rodas, aerofólios e para-choques do Crazy Cart."""
+"""Carros, pilotos, rodas, aerofólios e para-choques do Kart Racer."""
 from kit3d import *
 D = dict(mat='dark'); C = dict(mat='chrome'); A = dict(mat='accent'); PT = dict(mat='paint'); G = dict(mat='glass')
 LF = dict(mat='light_f'); LR = dict(mat='light_r'); GL = dict(mat='glow')

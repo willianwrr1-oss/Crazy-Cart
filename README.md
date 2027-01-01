@@ -1,6 +1,6 @@
-# Crazy Cart
+# Kart Racer
 
-**Race Crazy. Win Big!** Corrida arcade 3D para Android, feita em Godot 4.4.1 (renderizador Mobile).
+**Race Hard. Win Big!** Corrida arcade 3D para Android, feita em Godot 4.4.1 (renderizador Mobile).
 
 - 50 pistas em 12 ambientes, 10 abertas no início; 10 campeonatos de 5 corridas
 - 10 competidores com nomes editáveis, 4 níveis de dificuldade, rivais que evoluem ou ficam no nível inicial
