@@ -3,7 +3,7 @@ class_name Kart
 ## Estado de um competidor. SAVE lista tudo o que vai para o salvamento da corrida.
 const SAVE := ["id", "human", "name", "car", "look", "tyre", "parts", "style", "skill", "pos", "yaw", "vel", "vy", "air", "pid", "idx", "s", "prog", "lap", "place", "done", "done_t", "lap_t", "best",
 	"steer", "drift", "drift_t", "slide", "boost_t", "boost_k", "spin_t", "spin_a", "inv_t", "shrink_t", "shield_t", "magnet_t", "draft_t", "coins", "item", "item_n", "roul_t", "roul_i", "use_t", "stuck_t", "wrong_t",
-	"off", "over", "hits", "taken", "minis", "top", "offset", "cut_lap", "want_cut", "hold_t", "start_q", "jump_t"]
+	"off", "over", "hits", "taken", "minis", "top", "offset", "cut_lap", "want_cut", "hold_t", "start_q", "jump_t", "seen"]
 var id := 0
 var human := false
 var name := ""
@@ -47,6 +47,7 @@ var item := ""
 var item_n := 0
 var roul_t := 0.0
 var roul_i := ""
+var seen := []             # itens já recebidos, do mais novo ao mais antigo
 var use_t := 0.0
 var stuck_t := 0.0
 var wrong_t := 0.0

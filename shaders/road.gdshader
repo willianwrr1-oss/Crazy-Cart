@@ -11,7 +11,8 @@ uniform float neon = 0.0;
 uniform float ice = 0.0;
 uniform float cut = 0.0;    // 1 = atalho
 varying vec3 wp;
-float band(float x, float c, float w) { float f = fwidth(x); return smoothstep(w + f, w - f * 0.2, abs(x - c)); }
+// Perto da câmera fwidth pode dar zero na precisão do celular; com as duas bordas iguais, smoothstep divide por zero e pinta pontos brancos.
+float band(float x, float c, float w) { float f = max(fwidth(x), 0.004); return 1.0 - smoothstep(w - f * 0.2, w + f, abs(x - c)); }
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	float ax = abs(UV.x); float hw = UV2.x;

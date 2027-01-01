@@ -81,8 +81,8 @@ const ITEMS := {
 }
 # chance por faixa de posição: 1º, 2º-3º, 4º-6º, 7º-10º
 const ODDS := {
-	melao_verde=[18, 18, 12, 5], melao_verde3=[4, 9, 11, 7], melao_amarelo=[0, 14, 18, 12], melao_azul=[0, 0, 2, 5], caveira=[0, 5, 7, 7], oleo=[30, 16, 9, 3],
-	bomba=[8, 11, 10, 7], raio=[0, 0, 2, 6], turbo=[4, 14, 20, 24], mega=[0, 2, 9, 22], escudo=[20, 10, 7, 6], ima=[14, 6, 4, 3],
+	melao_verde=[18, 18, 12, 5], melao_verde3=[7, 10, 11, 8], melao_amarelo=[0, 14, 18, 12], melao_azul=[0, 2, 5, 7], caveira=[5, 8, 9, 9], oleo=[22, 15, 9, 5],
+	bomba=[8, 11, 10, 7], raio=[0, 2, 5, 7], turbo=[9, 14, 18, 20], mega=[3, 5, 10, 18], escudo=[18, 11, 8, 7], ima=[11, 7, 5, 5],
 }
 
 # Temas: céu, luz, chão, adornos perto (near), longe (far), marco (mark), obstáculo móvel (mov)

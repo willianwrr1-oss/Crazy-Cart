@@ -351,9 +351,13 @@ func _roll(k: Kart) -> String:
 		var v := float(Data.ODDS[n][b])
 		if n == "melao_azul" and (time < 25.0 or shots.any(func(s): return s.kind == "melao_azul")): v = 0.0
 		if n == "raio" and time < 25.0: v = 0.0
+		# variedade: o que acabou de sair quase não repete; o que não sai há tempo fica cada vez mais provável
+		v *= [.15, .5][k.seen.find(n)] if k.seen.find(n) in [0, 1] else (1.0 if n in k.seen else 1.0 + .25 * k.seen.size())
 		w[n] = v; tot += v
 	var r := rng.randf() * tot
-	for n in w: r -= w[n]; if r <= 0.0: return n
+	for n in w:
+		r -= w[n]
+		if r <= 0.0 and w[n] > 0.0: k.seen.erase(n); k.seen.push_front(n); return n
 	return "turbo"
 
 func use_item(k: Kart) -> void:

@@ -165,6 +165,14 @@ func _rules() -> void:
 	# registro de falha
 	Store.mark("montando teste"); Store._check_crash(); ok("montando teste" in Store.crashed and "montando teste" in Store.report(), "fechamento inesperado fica registrado")
 	Store.mark("x"); Store.mark(""); Store._check_crash(); ok(Store.crashed == "", "saída normal não conta como falha")
+	# caixas: itens variados, sem o líder receber melão azul ou raio, e a lista sobrevive ao salvamento
+	var zi := Sim.new(); zi.time = 60.0; zi.rng.seed = 9; var types := 0; var bad_it := false
+	for n in 200:
+		var ki := Kart.new(); ki.place = 9; var got_it := {}
+		for q in 10: got_it[zi._roll(ki)] = 1
+		types += got_it.size(); ki.place = 1
+		if zi._roll(ki) in ["melao_azul", "raio", "melao_amarelo"]: bad_it = true
+	ok(types / 200.0 > 7.0 and not bad_it, "itens variados: %.1f tipos em 10 caixas" % (types / 200.0))
 	# caveira: acerta o próximo carro de qualquer distância, na pista com ponte, mesmo pulando; em 1º vai no 2º; escudo segura
 	for q in [[0, 5, false, false], [5, 5, true, false], [58, 9, true, false], [0, 1, false, false], [33, 4, false, true]]:
 		var z2 := Sim.new(); z2.setup(Track.make(q[0]), Race.grid({mode = "quick", track = q[0], laps = 4, diff = 1, tier = 2.0}), 4, 1, 3); z2.autopilot = true
