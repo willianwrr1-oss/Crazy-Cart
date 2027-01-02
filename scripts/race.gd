@@ -52,7 +52,7 @@ static func grid(c: Dictionary) -> Array:
 		var su: String = Data.surf(c.track, c.get("sky", {})); k.tyre = "rua" if tier < 1.0 else {asfalto = "esporte", neon = "esporte", molhado = "chuva", terra = "terra", areia = "terra", neve = "gelo", gelo = "gelo"}[su]
 		k.look = {c = r.c, c2 = r.c2, dec = r.dec, fin = q % 4, rim = q % 6, wing = [2, 3, 0, 5, 3, 0, 1, 4, 2][q], bump = [0, 3, 2, 4, 1, 2, 0, 1, 0][q], fx = 0 if tier < 3 else [0, 1, 0, 5, 0, 0, 0, 6, 0][q], orn = r.orn, helm = r.c2}
 		out.append(k)
-	var h := Kart.new(); var g: Dictionary = Store.car(); h.human = true; h.name = d.name; h.car = d.cur; h.parts = g.parts.duplicate(); h.tyre = g.tyre; h.look = g.look.duplicate(); out.append(h)
+	var h := Kart.new(); var g: Dictionary = Store.car(); h.human = true; h.name = d.name; h.car = d.cur; h.parts = g.parts.duplicate(); h.tyre = Store.tyre_for(int(c.track), c.get("sky", {})); h.look = g.look.duplicate(); out.append(h)
 	var slot := 7; var places := range(1, 11); places.erase(slot + 1)
 	for i in 9: out[order[i]].place = places[i]
 	h.place = slot + 1

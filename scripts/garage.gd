@@ -83,9 +83,10 @@ func _parts(p: VBoxContainer, info: VBoxContainer) -> void:
 		l.add_child(UI.panel(box, Color(1, 1, 1, .05), 10, 12))
 func _tyres(p: VBoxContainer, info: VBoxContainer, sel := "") -> void:
 	for c in p.get_children(): c.queue_free()
-	var g := _g(); sel = sel if sel != "" else g.tyre; var l := UI.vb(6); p.add_child(UI.scroll(l, "garagem " + tab))
+	var g := _g(); sel = sel if sel != "" else g.tyre; var l := UI.vb(6); var auto: bool = Store.opt("auto_tyre"); p.add_child(m.scr._toggle(UI.L("Pneu automático"), "auto_tyre", func(): _tyres(p, info, sel)))
+	p.add_child(UI.wrap(UI.label(UI.L("Em cada pista, o carro usa o melhor pneu que você comprou para ele.") if auto else UI.L("O carro corre sempre com o pneu marcado."), 15, UI.MUTED))); p.add_child(UI.scroll(l, "garagem " + tab))
 	for t in Data.TYRES:
-		var r: Control = UI.pic("check", 24, UI.GREEN) if t.id == g.tyre else (null if t.id in g.tyres else _price(t.price))
+		var r: Control = UI.pic("check", 24, UI.GREEN) if t.id == g.tyre or (auto and t.id in g.tyres) else (null if t.id in g.tyres else _price(t.price))
 		l.add_child(_row(UI.L(t.name), UI.L(t.desc), t.id == sel, r, _pick_tyre.bind(p, info, t.id)))
 	var ty := Data.tyre(sel); var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 14); p.add_child(gr)
 	for i in 7: var lb := UI.label(UI.L(["Asfalto", "Molhado", "Terra", "Areia", "Neve", "Gelo", "Energia"][i]), 14, UI.MUTED); lb.custom_minimum_size.x = 96; lb.clip_text = true; gr.add_child(UI.grow(UI.hb(6, [lb, UI.bar(ty.grip[i] - .5, .68, 0, UI.GREEN if ty.grip[i] >= 1.05 else (UI.CYAN if ty.grip[i] >= .9 else UI.RED), 9)])))

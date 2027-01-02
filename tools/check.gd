@@ -190,6 +190,17 @@ func _rules() -> void:
 	bt.fake = func(i): return flat.call([200, 190, 100, 30, 20, 10][i])
 	bt.done.connect(func(x): got_r[0] = x); bt.begin(m); await frames(3)
 	ok(got_r[0] != null and got_r[0].level == 2 and Store.d.set == keep_set and Store.trial.is_empty(), "avaliar não muda as opções"); m.scr._apply_rec(got_r[0].set); ok(int(Store.opt("gfx")) == 1, "aceitar aplica a recomendação"); Store.d.set = keep_set; Store.apply(); m.home(); await frames(2)
+	# pneu automático: o melhor entre os comprados, em toda pista e clima; no manual, o escolhido
+	var kd: Dictionary = Store.d.duplicate(true); var seen_ty := {}; var bad_ty := 0; Store.d.set.auto_tyre = true
+	for own_ty in [["rua"], ["rua", "corrida"], ["rua", "esporte", "corrida", "chuva", "terra", "gelo"]]:
+		Store.car().tyres = own_ty; Store.car().tyre = "rua"
+		for ti in 70:
+			for rn in [false, true]:
+				var sk2 := {night = false, rain = rn and Data.surf(ti, {}) != "areia"}; var id2: String = Store.tyre_for(ti, sk2); seen_ty[id2] = 1
+				if not id2 in own_ty: bad_ty += 1
+				for o2 in own_ty: if Data.grip(o2, Data.surf(ti, sk2), sk2.rain) > Data.grip(id2, Data.surf(ti, sk2), sk2.rain) + .002: bad_ty += 1
+	ok(bad_ty == 0 and seen_ty.has("corrida") and seen_ty.has("chuva") and seen_ty.has("terra") and seen_ty.has("gelo"), "pneu automático é sempre o melhor dos comprados %s" % [seen_ty.keys()])
+	var gr_ty := Race.grid({mode = "quick", track = 0, laps = 3, diff = 1, tier = 0.0, sky = {night = false, rain = true}}); ok(gr_ty[9].tyre == "chuva", "corrida usa o pneu automático"); Store.d.set.auto_tyre = false; ok(Store.tyre_for(0, {rain = true}) == "rua", "no manual vale o escolhido"); Store.d = kd
 	# caveira: acerta o próximo carro de qualquer distância, na pista com ponte, mesmo pulando; em 1º vai no 2º; escudo segura
 	for q in [[0, 5, false, false], [5, 5, false, false], [58, 9, false, false], [0, 1, false, false], [33, 4, false, true]]:
 		var z2 := Sim.new(); z2.setup(Track.make(q[0]), Race.grid({mode = "quick", track = q[0], laps = 4, diff = 1, tier = 2.0}), 4, 1, 3); z2.autopilot = true
@@ -201,7 +212,7 @@ func _rules() -> void:
 		z2.shots.clear()
 		# põe o alvo a 40% da volta de distância
 		var far := P2.wrapi_(by.idx + int(P2.n * .4) * (1 if q[1] > 1 else -1)); t2.pos = P2.at(far, 0.0); t2.idx = far; t2.pid = 0; t2.s = far * Track.DS; t2.yaw = P2.yaw(far); t2.vel = t2.fwd() * 40.0; t2.inv_t = 0.0; t2.spin_t = 0.0; t2.shield_t = 99.0 if q[3] else 0.0
-		var was := t2.taken; by.item = "caveira"; by.item_n = 1; by.spin_t = 0.0; z2.use_item(by); var got := ""; var t0 := z2.time
+		var was := t2.taken; by.item = "caveira"; by.item_n = 1; by.spin_t = 0.0; z2.use_item(by); z2.shots[-1].seen = true; var got := ""; var t0 := z2.time
 		while z2.time < t0 + 30.0 and got == "":
 			if q[2]: t2.jump_q = .1
 			z2.step()

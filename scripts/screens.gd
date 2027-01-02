@@ -99,9 +99,9 @@ func _track_cell(i: int, on: bool) -> Button:
 	return b
 func _track_info(p: VBoxContainer, i: int) -> void:
 	var t := Data.track(i); var tk := trk(i); var th: Dictionary = Data.THEMES[t.theme]; p.add_child(UI.wrap(UI.title(UI.L(t.name), 30))); var hc := UI.hb(6, [UI.chip(UI.L(th.name), Color(th.sky[0]).darkened(.15), Color.WHITE, 16), UI.chip(UI.L(Data.SHAPES[t.shape].name), UI.LINE, Color.WHITE, 16)]); p.add_child(hc); var sk := Store.sky(i); p.add_child(UI.hb(6, _sky_chips(i, sk))); p.add_child(UI.outline(tk, Vector2(200, 118))); var sf := Data.surf(i, sk)
-	var r := Store.res(i); var ty := Data.tyre(Store.car().tyre); var gr := Data.grip(ty.id, sf, sk.rain)
+	var r := Store.res(i); var ty := Data.tyre(Store.tyre_for(i, sk)); var gr := Data.grip(ty.id, sf, sk.rain)
 	for q in [["Extensão", "%.1f km" % (tk.len * .003)], ["Piso", UI.L(Data.SURF_NAME[sf])], ["Melhor volta", UI.clock(r.get("best", 0.0))]]: p.add_child(UI.hb(8, [UI.grow(UI.label(UI.L(q[0]), 18, UI.MUTED)), UI.label(q[1], 19, Color.WHITE, UI.font_s)]))
-	p.add_child(UI.hb(8, [UI.grow(UI.label("%s: %s" % [UI.L("Pneu"), UI.L(ty.name)], 18, UI.MUTED)), UI.chip(UI.L("Ideal") if gr >= 1.05 else (UI.L("Bom") if gr >= .95 else UI.L("Fraco aqui")), UI.GREEN if gr >= 1.05 else (UI.LINE if gr >= .95 else UI.RED), UI.INK if gr >= 1.05 else Color.WHITE, 15)]))
+	p.add_child(UI.hb(8, [UI.grow(UI.label("%s: %s" % [UI.L("Pneu automático") if Store.opt("auto_tyre") else UI.L("Pneu"), UI.L(ty.name)], 18, UI.MUTED)), UI.chip(UI.L("Ideal") if gr >= 1.05 else (UI.L("Bom") if gr >= .95 else UI.L("Fraco aqui")), UI.GREEN if gr >= 1.05 else (UI.LINE if gr >= .95 else UI.RED), UI.INK if gr >= 1.05 else Color.WHITE, 15)]))
 ## Linha com opções lado a lado ligada a uma configuração.
 func _choice(t: String, opts: Array, key: String, after := Callable(), vals := []) -> Control:
 	var h := UI.hb(6); var bs := []
@@ -131,7 +131,7 @@ func cups() -> void:
 	d.add_child(UI.hb(12, [UI.grow(UI.title(UI.L(cu[0]), 32, Color(cu[2]).lightened(.25))), UI.chip(UI.L("Prêmios ×%s") % str(cu[1]), UI.LINE)])); var rl := UI.vb(6); d.add_child(UI.scroll(rl))
 	for k in Data.ROUNDS:
 		var i := Data.cup_track(_cup, k); var sk := Store.cup_sky(_cup, k); var t := Data.track(i); var done: bool = mine and k < int(run.round); var now: bool = mine and k == int(run.round); var best := int(Store.res(i).get("cup", 99)); var th: Dictionary = Data.THEMES[t.theme]
-		var row := UI.hb(12, [UI.label(str(k + 1), 26, UI.GOLD if now else UI.MUTED, UI.font_b), UI.outline(trk(i), Vector2(70, 46), Color.WHITE, 3.0), UI.grow(UI.vb(0, [UI.label(UI.L(t.name), 22, Color.WHITE, UI.font_h), UI.label("%s · %s · %s" % [UI.L(th.name), UI.L(Data.SHAPES[t.shape].name), UI.L(Data.SURF_NAME[Data.surf(i, sk)])], 15, UI.MUTED)]))] + (_sky_chips(i, sk) if mine and not done else []))
+		var row := UI.hb(12, [UI.label(str(k + 1), 26, UI.GOLD if now else UI.MUTED, UI.font_b), UI.outline(trk(i), Vector2(70, 46), Color.WHITE, 3.0), UI.grow(UI.vb(0, [UI.label(UI.L(t.name), 22, Color.WHITE, UI.font_h), UI.label("%s · %s · %s" % [UI.L(th.name), UI.L(Data.SHAPES[t.shape].name), UI.L(Data.SURF_NAME[Data.surf(i, sk)])] + ("  ·  %s: %s" % [UI.L("Pneu"), UI.L(Data.tyre(Store.tyre_for(i, sk)).name)] if now else ""), 15, UI.MUTED)]))] + (_sky_chips(i, sk) if mine and not done else []))
 		if done: row.add_child(UI.pic("check", 26, UI.GREEN))
 		elif best <= 3: row.add_child(UI.pic("cup", 26, [UI.GOLD, Color("#dfe6f2"), Color("#e89a5a")][best - 1]))
 		rl.add_child(UI.panel(row, Color(1, 1, 1, .10 if now else .04), 8, 10, UI.GOLD if now else Color.TRANSPARENT))
@@ -206,7 +206,7 @@ func settings() -> void:
 			b.add_child(_pad_card()); b.add_child(UI.title(UI.L("Toque na tela"), 22)); b.add_child(_choice(UI.L("Direção"), ["Botões", "Volante deslizante", "Inclinar o celular"], "steer")); b.add_child(_slider(UI.L("Sensibilidade"), "sens", 50, 200, 10)); b.add_child(_slider(UI.L("Tamanho dos botões"), "size", 70, 140, 5))
 			b.add_child(_toggle(UI.L("Acelerar automaticamente"), "auto")); b.add_child(_toggle(UI.L("Inverter direção"), "invert")); b.add_child(UI.button(UI.L("Mudar a posição dos botões"), layout_editor, "dark", "edit", 21, 56))
 		"Jogabilidade":
-			b.add_child(_choice(UI.L("Dificuldade dos adversários"), ["Fácil", "Médio", "Difícil", "Insano"], "diff")); b.add_child(_choice(UI.L("Câmera"), ["Perto", "Normal", "Longe", "Capô"], "cam")); b.add_child(_toggle(UI.L("Assistência de direção"), "assist")); b.add_child(_toggle(UI.L("Vibração"), "vib")); b.add_child(_toggle(UI.L("Tremor de câmera"), "shake"))
+			b.add_child(_choice(UI.L("Dificuldade dos adversários"), ["Fácil", "Médio", "Difícil", "Insano"], "diff")); b.add_child(_choice(UI.L("Câmera"), ["Perto", "Normal", "Longe", "Capô"], "cam")); b.add_child(_toggle(UI.L("Assistência de direção"), "assist")); b.add_child(_toggle(UI.L("Pneu automático"), "auto_tyre")); b.add_child(_toggle(UI.L("Vibração"), "vib")); b.add_child(_toggle(UI.L("Tremor de câmera"), "shake"))
 		"Sistema":
 			b.add_child(_choice(UI.L("Idioma"), ["Português", "English", "Español"], "lang", settings, ["pt", "en", "es"])); var st := UI.label("%s %s" % [UI.L("Versão instalada:"), m.V.NAME], 19, UI.MUTED); var ib := UI.button(UI.L("Baixar e instalar"), m.upd.install, "gold", "update", 21, 54); ib.visible = m.update_ready
 			var cb := func(t: String, has: bool): if is_instance_valid(st): st.text = t; ib.visible = has
@@ -244,11 +244,15 @@ func _apply_rec(s: Dictionary) -> void:
 	for k in s: Store.d.set[k] = s[k]
 	Store.apply(); Store.touch(); Audio.play("compra", .7); settings()
 func copy_report() -> void: DisplayServer.clipboard_set(Store.report()); Audio.play("moeda", .6)
-func _toggle(t: String, key: String) -> Control:
+func _toggle(t: String, key: String, after := Callable()) -> Control:
 	var sw := Control.new(); sw.custom_minimum_size = Vector2(76, 40); sw.mouse_filter = Control.MOUSE_FILTER_IGNORE; sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER; sw.draw.connect(func(): var on: bool = Store.opt(key); sw.draw_style_box(UI.box(UI.GREEN if on else Color(1, 1, 1, .14), 20), Rect2(0, 2, 76, 36)); sw.draw_circle(Vector2(56 if on else 20, 20), 14, Color.WHITE))
 	var b := Button.new(); UI.foc(b); b.custom_minimum_size.y = 48
 	for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-	var h := UI.hb(12, [UI.grow(UI.label(t, 21)), sw]); h.set_anchors_preset(Control.PRESET_FULL_RECT); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(h); b.pressed.connect(func(): Store.put(key, not Store.opt(key)); Audio.play("toque", .7); sw.queue_redraw()); return b
+	var h := UI.hb(12, [UI.grow(UI.label(t, 21)), sw]); h.set_anchors_preset(Control.PRESET_FULL_RECT); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(h)
+	b.pressed.connect(func():
+		Store.put(key, not Store.opt(key)); Audio.play("toque", .7); sw.queue_redraw()
+		if after.is_valid(): after.call())
+	return b
 func _slider(t: String, key: String, a: float, z: float, step: float, mute := "") -> Control:
 	var val := UI.label("%d%%" % int(Store.opt(key)), 20, UI.CYAN, UI.font_b, 2); val.custom_minimum_size.x = 62; var s := HSlider.new(); s.min_value = a; s.max_value = z; s.step = step; s.value = float(Store.opt(key)); s.custom_minimum_size.y = 40; UI.foc(s); var tr := UI.box(Color(1, 1, 1, .14), 5); tr.content_margin_top = 5; tr.content_margin_bottom = 5; s.add_theme_stylebox_override("slider", tr); var ar := UI.box(UI.CYAN, 5); s.add_theme_stylebox_override("grabber_area", ar); s.add_theme_stylebox_override("grabber_area_highlight", ar)
 	var gt := GradientTexture2D.new(); var gg := Gradient.new(); gg.offsets = [0.0, .86, .96]; gg.colors = [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]; gt.gradient = gg; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(.5, .5); gt.fill_to = Vector2(1, .5); gt.width = 34; gt.height = 34; s.add_theme_icon_override("grabber", gt); s.add_theme_icon_override("grabber_highlight", gt)
@@ -257,7 +261,7 @@ func _slider(t: String, key: String, a: float, z: float, step: float, mute := ""
 		var mb: Button = UI.icon_btn("mute" if Store.opt(mute) else "sound", func(): Store.put(mute, not Store.opt(mute)); settings(), 46, UI.RED if Store.opt(mute) else Color("#2a2275")); h.add_child(mb)
 	return UI.vb(2, [UI.label(t, 19, UI.MUTED), h])
 func _help() -> void:
-	dialog(UI.L("Como jogar"), "\n".join([UI.L("• Largada: segure o acelerador (ou a derrapagem) no último segundo da contagem."), UI.L("• Derrape segurando o botão na curva. A barra muda de cor: amarelo, azul e rosa dão miniturbos cada vez maiores."), UI.L("• Pule para passar por cima de óleo, obstáculos e melões no chão."), UI.L("• Algo persegue você? Pule quando aparecer PULE! na tela, ou use o escudo."), UI.L("• Siga colado em outro carro para pegar o vácuo."), UI.L("• Moedas viram dinheiro e deixam o carro um pouco mais rápido."), UI.L("• O escudo segura um ataque. Guarde o óleo para quem vem colado."), UI.L("• A caveira persegue o carro da frente de qualquer distância."), UI.L("• Troque o pneu conforme o piso da pista.")]), [[UI.L("Entendi"), func(): pass, "main"]])
+	dialog(UI.L("Como jogar"), "\n".join([UI.L("• Largada: segure o acelerador (ou a derrapagem) no último segundo da contagem."), UI.L("• Derrape segurando o botão na curva. A barra muda de cor: amarelo, azul e rosa dão miniturbos cada vez maiores."), UI.L("• Pule para passar por cima de óleo, obstáculos e melões no chão."), UI.L("• Algo persegue você? Pule quando aparecer PULE! na tela, ou use o escudo."), UI.L("• Siga colado em outro carro para pegar o vácuo."), UI.L("• Moedas viram dinheiro e deixam o carro um pouco mais rápido."), UI.L("• O escudo segura um ataque. Guarde o óleo para quem vem colado."), UI.L("• A caveira persegue o carro da frente de qualquer distância."), UI.L("• Tenha um pneu para cada piso: o jogo usa o melhor deles em cada pista.")]), [[UI.L("Entendi"), func(): pass, "main"]])
 func _credits() -> void: dialog(UI.L("Créditos"), "KART RACER %s\n“Race Hard. Win Big!”\n\n%s\n%s\n%s" % [m.V.NAME, UI.L("Criação e direção: Willian"), UI.L("Carros, pistas, personagens, sons e músicas originais, feitos para este jogo."), UI.L("Motor Godot 4 (MIT). Fonte Barlow (OFL).")], [[UI.L("Fechar"), func(): pass, "main"]])
 # ---------------------------------------------------------------- controle externo
 func _pad_card() -> Control:
@@ -316,7 +320,7 @@ func layout_editor() -> void:
 # ---------------------------------------------------------------- carregamento
 func loading(cfg: Dictionary) -> void:
 	var t := Data.track(cfg.track); var th: Dictionary = Data.THEMES[t.theme]; var v: VBoxContainer = m.open("load", "", Callable(), false, ""); m.page.get_node("pad").modulate.a = 1.0; var bg := ColorRect.new(); bg.color = Color(th.sky[0]).darkened(.45); bg.set_anchors_preset(Control.PRESET_FULL_RECT); m.page.add_child(bg); m.page.move_child(bg, 1); v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var L := UI.vb(8, [UI.label((UI.L("%s · corrida %d de 8") % [UI.L(Data.CUPS[int(cfg.cup)][0]), int(cfg.round) + 1]) if cfg.mode == "cup" else UI.L("Jogo rápido"), 22, UI.GOLD, UI.font_h), UI.title(UI.L(t.name), 62), UI.label("%s · %s · %s" % [UI.L(th.name), UI.L(Data.SHAPES[t.shape].name), UI.L("%d voltas") % cfg.laps], 22, Color.WHITE), UI.hb(8, _sky_chips(cfg.track, {night = cfg.get("sky", {}).get("night", false), rain = cfg.get("sky", {}).get("rain", false)}))]); L.alignment = BoxContainer.ALIGNMENT_CENTER
+	var L := UI.vb(8, [UI.label((UI.L("%s · corrida %d de 8") % [UI.L(Data.CUPS[int(cfg.cup)][0]), int(cfg.round) + 1]) if cfg.mode == "cup" else UI.L("Jogo rápido"), 22, UI.GOLD, UI.font_h), UI.title(UI.L(t.name), 62), UI.label("%s · %s · %s" % [UI.L(th.name), UI.L(Data.SHAPES[t.shape].name), UI.L("%d voltas") % cfg.laps], 22, Color.WHITE), UI.hb(8, _sky_chips(cfg.track, {night = cfg.get("sky", {}).get("night", false), rain = cfg.get("sky", {}).get("rain", false)}) + [UI.chip("%s: %s" % [UI.L("Pneu"), UI.L(Data.tyre(Store.tyre_for(cfg.track, cfg.get("sky", {}))).name)], UI.LINE, Color.WHITE, 16)])]); L.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(UI.hb(40, [UI.grow(L, 1.3), UI.grow(UI.outline(trk(cfg.track), Vector2(320, 300), Color.WHITE, 8.0))])); var tips := ["Solte a derrapagem na saída da curva para usar o miniturbo onde ele rende mais.", "O pneu certo para o piso vale mais do que um nível de motor.", "Atalhos são de terra: guarde um turbo para eles.", "Dez moedas no bolso deixam o carro 3% mais rápido.", "Melão azul a caminho? Um escudo resolve.", "Carro pesado empurra. Carro leve arranca.", "Não deu para desviar? Pule pouco antes do óleo ou do obstáculo.", "Com chuva, o pneu de chuva segura em qualquer piso. O clima aparece antes da largada."]
 	v.add_child(UI.label(UI.L(tips[randi() % tips.size()]), 20, Color(1, 1, 1, .8), null, 1))
 	for i in 2: await m.get_tree().process_frame

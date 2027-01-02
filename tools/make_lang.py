@@ -168,7 +168,10 @@ pistas|tracks|pistas
 • Moedas viram dinheiro e deixam o carro um pouco mais rápido.|• Coins become money and make your car slightly faster.|• Las monedas se vuelven dinero y aceleran un poco el auto.
 • O escudo segura um ataque. Guarde o óleo para quem vem colado.|• The shield blocks one attack. Save the oil for whoever is on your tail.|• El escudo detiene un ataque. Guarda el aceite para quien venga pegado.
 • Siga colado em outro carro para pegar o vácuo.|• Stay close behind another car to catch its slipstream.|• Sigue de cerca a otro auto para aprovechar el rebufo.
-• Troque o pneu conforme o piso da pista.|• Change tyres to match the track surface.|• Cambia las llantas según el piso.
+• Tenha um pneu para cada piso: o jogo usa o melhor deles em cada pista.|• Own a tire for each surface: the game picks the best one for every track.|• Ten una llanta para cada piso: el juego usa la mejor en cada pista.
+Pneu automático|Automatic tires|Llanta automática
+Em cada pista, o carro usa o melhor pneu que você comprou para ele.|On each track, the car uses the best tire you bought for it.|En cada pista, el auto usa la mejor llanta que compraste para él.
+O carro corre sempre com o pneu marcado.|The car always races on the selected tire.|El auto corre siempre con la llanta marcada.
 A mais rápida nas retas, frágil nas batidas|Fastest on the straights, fragile in a crash|La más rápida en rectas, frágil en choques
 Básico para qualquer piso|Basic, for any surface|Básica para cualquier piso
 Com cravos, para neve e gelo|Studded, for snow and ice|Con clavos, para nieve y hielo

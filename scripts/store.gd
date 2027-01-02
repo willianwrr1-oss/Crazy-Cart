@@ -48,7 +48,7 @@ static func fresh() -> Dictionary:
 	}
 static func defaults() -> Dictionary:
 	return {gfx = 2, shadow = 2, fx = true, fps = 60, scale = 100, vol = 90, music = 65, sfx = 90, motor = 70, m_music = false, m_sfx = false, m_motor = false,
-		pads = {}, dead = 15, auto_pad = true, pad15 = false, steer = 0, sens = 100, invert = false, auto = true, size = 100, pos = {}, diff = 1, grow = 0, assist = true, vib = true, cam = 1, shake = true, lang = "pt", fpsview = false}
+		pads = {}, dead = 15, auto_pad = true, pad15 = false, steer = 0, sens = 100, invert = false, auto = true, size = 100, pos = {}, diff = 1, grow = 0, assist = true, auto_tyre = true, vib = true, cam = 1, shake = true, lang = "pt", fpsview = false}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -122,6 +122,15 @@ func spend(n: int) -> bool:
 	if int(d.cash) < n: return false
 	d.cash = int(d.cash) - n; touch(); return true
 func car() -> Dictionary: return d.cars[d.cur]
+## Pneu que o carro usa numa pista: no automático, o de maior aderência entre os comprados para ele; no manual, o escolhido.
+func tyre_for(track: int, sk: Dictionary) -> String:
+	var c := car(); var best: String = c.tyre
+	if not opt("auto_tyre"): return best
+	var su := Data.surf(track, sk); var rn: bool = sk.get("rain", false); var g := Data.grip(best, su, rn)
+	for id in c.tyres:
+		var v := Data.grip(id, su, rn)
+		if v > g + .001: g = v; best = id
+	return best
 func has_track(i: int) -> bool: return i in d.tracks
 func res(i: int) -> Dictionary: return d.res.get(str(i), {})
 
