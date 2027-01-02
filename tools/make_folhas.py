@@ -1,4 +1,4 @@
-"""Atlas de folhagem da Floresta Amazônica (4 células) -> assets/folhas.bin (PNG com outro nome, lido direto pelo jogo).
+"""Atlas de folhagem da Floresta Amazônica (8 células, 4 x 2) -> assets/folhas.bin (PNG com outro nome, lido direto pelo jogo).
 0 ramo de folhas largas | 1 ramo de folhas miúdas | 2 folha de palmeira | 3 folhas grandes do chão da mata"""
 import math, random, io, os
 import numpy as np
@@ -47,7 +47,41 @@ def palm(d, r):
 def ground(d, r):
     for k, (a, L) in enumerate([(-2.75, .44), (-.4, .44), (-2.35, .54), (-.8, .54), (-2.0, .66), (-1.15, .68), (-1.75, .74), (-1.38, .78), (-1.57, .6)]):
         x, y = N * .5, N * .985; x2, y2 = x + math.cos(a) * N * L * .42, y + math.sin(a) * N * L * .42; d.line([(x, y), (x2, y2)], fill=(88, 112, 52, 255), width=int(N * .01)); leaf(d, x2, y2, a + r.uniform(-.1, .1), N * L * .66, N * .085, mix((34, 72, 28), (98, 142, 54), r.uniform(.1, .85)))
-c = [cell(tuft(13, .1, .023, 14, (26, 48, 18), (96, 130, 48), .04), 3), cell(tuft(17, .058, .0125, 24, (30, 54, 22), (112, 142, 60), .05), 8), cell(palm, 5), cell(ground, 6)]
-im = Image.fromarray(np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]), 'RGBA'); b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
+def conifer(d, r):
+    """ramo de pinheiro visto de cima: haste com raminhos cheios de agulhas"""
+    st = lambda t: (N * (.5 + .03 * math.sin(t * 3)), N * (.985 - .84 * t)); d.line([st(t / 20) for t in range(21)], fill=(84, 62, 40, 255), width=int(N * .012))
+    for i in range(17):
+        t = .04 + .94 * i / 16; x, y = st(t)
+        for s in (-1, 1):
+            a = -math.pi / 2 + s * (1.0 - .35 * t); L = N * (.42 * (1 - t) ** .75 + .05) * r.uniform(.85, 1.08); d.line([(x, y), (x + math.cos(a) * L, y + math.sin(a) * L)], fill=(84, 66, 42, 255), width=int(N * .005)); n = int(L / N * 95) + 5
+            for k in range(n):
+                q = (k + .5) / n; px, py = x + math.cos(a) * L * q, y + math.sin(a) * L * q; c = mix((18, 44, 26), (88, 128, 66), min(1, max(0, .15 + q * .55 + r.uniform(-.2, .25))))
+                for s2 in (-1, 1): b = a + s2 * r.uniform(.5, .85); l = N * .042 * (1.1 - q * .35); d.line([(px, py), (px + math.cos(b) * l, py + math.sin(b) * l)], fill=c + (255,), width=int(N * .0062))
+def fern(d, r):
+    """fronde de samambaia, duas vezes dividida"""
+    st = lambda t: (N * (.5 + .04 * math.sin(t * 2.6)), N * (.985 - .95 * t))
+    for i in range(2, 27):
+        t = i / 27; x, y = st(t); L = N * .36 * ((1 - t) ** .55) * min(1, .55 + t * 3)
+        for s in (-1, 1):
+            a = -math.pi / 2 + s * (1.32 - t * .5); m = max(4, int(L / N * 40)); c = mix((38, 78, 28), (126, 164, 62), min(1, t * .6 + r.uniform(.05, .4)))
+            for k in range(m):
+                q = (k + .3) / m; px, py = x + math.cos(a) * L * q, y + math.sin(a) * L * q + N * .03 * q * q; l = N * .036 * (1 - q * .7)
+                for s2 in (-1, 1): leaf(d, px, py, a + s2 * 1.15, l, l * .27, c, vein=False)
+            d.line([(x, y), (x + math.cos(a) * L, y + math.sin(a) * L + N * .03)], fill=mix(c, (60, 70, 20), .4) + (255,), width=int(N * .003))
+    d.line([st(t / 30) for t in range(31)], fill=(104, 92, 44, 255), width=int(N * .009))
+def bloom(d, r):
+    """galho de cerejeira em flor"""
+    fl = []
+    for k in range(13):
+        a = 6.283 * k / 13 + r.uniform(-.2, .2); R = N * r.uniform(.26, .41); d.line([(N / 2, N / 2), (N / 2 + math.cos(a) * R, N / 2 + math.sin(a) * R)], fill=(70, 48, 44, 255), width=int(N * .006))
+        for j in range(15): q = r.uniform(.05, 1.05); fl.append((N / 2 + math.cos(a) * R * q + r.gauss(0, N * .03), N / 2 + math.sin(a) * R * q + r.gauss(0, N * .03)))
+    r.shuffle(fl)
+    for j, (x, y) in enumerate(fl):
+        z = N * r.uniform(.022, .034); c = mix((206, 112, 146), (255, 226, 236), min(1, j / len(fl) * .7 + r.uniform(0, .35))); b = r.uniform(0, 6.28)
+        for k in range(5): u = b + k * 1.2566; d.ellipse([x + math.cos(u) * z * .62 - z * .52, y + math.sin(u) * z * .62 - z * .52, x + math.cos(u) * z * .62 + z * .52, y + math.sin(u) * z * .62 + z * .52], fill=mix(c, (255, 255, 255), .12 * (k % 2)) + (255,))
+        d.ellipse([x - z * .22, y - z * .22, x + z * .22, y + z * .22], fill=(226, 120, 120, 255))
+# 4 ramo de pinheiro | 5 samambaia | 6 cerejeira | 7 folhas claras, para tingir de qualquer cor
+c = [cell(tuft(13, .1, .023, 14, (26, 48, 18), (96, 130, 48), .04), 3), cell(tuft(17, .058, .0125, 24, (30, 54, 22), (112, 142, 60), .05), 8), cell(palm, 5), cell(ground, 6), cell(conifer, 4), cell(fern, 7), cell(bloom, 9), cell(tuft(15, .075, .019, 17, (96, 96, 104), (226, 226, 236), .05), 12)]
+im = Image.fromarray(np.vstack([np.hstack(c[:4]), np.hstack(c[4:])]), 'RGBA'); b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
 open(os.path.join(os.path.dirname(__file__), '../assets/folhas.bin'), 'wb').write(b.getvalue()); print(len(b.getvalue()) // 1024, 'KB')
 bg = Image.new('RGBA', im.size, (150, 180, 200, 255)); bg.alpha_composite(im); bg.convert('RGB').save('/tmp/re/folhas.png')

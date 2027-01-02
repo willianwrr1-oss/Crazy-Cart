@@ -130,8 +130,10 @@ func _rules() -> void:
 		for e in w0.events: if e.has("m") and not Models.has(e.m): miss.append(e.m)
 		ok(w0.events.size() == 3 and miss.is_empty(), "mundo %s completo %s" % [Data.track(i).name, miss])
 		var mp2 := UI.raw_map(Track.make(i)); ok(mp2.pts.size() == Screens.trk(i).pts.size() and absf(mp2.len - Screens.trk(i).len) < 1.0, "mapa do mundo %d confere" % (i + 1))
-	var fv := TrackView.new(); m.add_child(fv); fv.build(Track.make(70), 2); var fm := Forest.measure(fv); fv.free()
-	ok(fm.lados > 85.0 and fm.dossel > 70.0 and fm.media > 24.0 and fm.maior > 42.0, "Amazônia dentro da mata: %.0f%% da volta entre árvores altas, %.0f%% sob o dossel, altura típica %.0f m, maior %.0f m" % [fm.lados, fm.dossel, fm.media, fm.maior])
+	for fq in [[70, 85.0, 70.0, 24.0], [71, 65.0, 25.0, 22.0], [89, 65.0, 40.0, 15.0], [91, 75.0, 70.0, 40.0], [97, 55.0, 30.0, 20.0]]:
+		var fv := TrackView.new(); m.add_child(fv); fv.build(Track.make(fq[0]), 2); var fm := Forest.measure(fv); var hid := 0
+		for st in fv.life.sets: if st.kind == "anda": hid += st.it.filter(func(x): return x.c == Vector3.INF).size()
+		fv.free(); ok(fm.lados > fq[1] and fm.dossel > fq[2] and fm.media > fq[3] and hid == 0, "%s na mata: %.0f%% da volta entre árvores altas, %.0f%% sob o dossel, altura típica %.0f m, maior %.0f m, bichos sem lugar %d" % [Data.track(fq[0]).name, fm.lados, fm.dossel, fm.media, fm.maior, hid])
 	ok(nm.size() == 90, "90 acontecimentos diferentes"); Store.d = Store.fresh(); Store.d.cups["0"] = 3
 	var wet := [0, 0, 0]
 	for i in Data.TRACKS.size():

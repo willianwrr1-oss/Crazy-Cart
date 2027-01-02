@@ -348,10 +348,10 @@ func _flush(put: Dictionary) -> void:
 			var sz := mm.mesh.get_aabb().size.length(); small = sz < 3.4; mi.visibility_range_end = clampf(sz * 46.0, 150.0, 900.0) * [.6, .8, 1.0, 1.3][q]
 		if small and q < 3: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if n.begins_with("f_"):   # mata: de perto a árvore completa, de longe a versão leve
-			var cut: float = [75.0, 105.0, 140.0, 190.0][q]; mi.visibility_range_end = 620.0 * [.6, .8, 1.0, 1.3][q]; small = n in ["f_sub", "f_arb", "f_acai"]; if n == "f_teto": mi.visibility_range_end = 420.0
+			var cut: float = [75.0, 105.0, 140.0, 190.0][q]; mi.visibility_range_end = 620.0 * [.6, .8, 1.0, 1.3][q]; small = n in ["f_sub", "f_arb", "f_sam"]; if n.begins_with("f_teto"): mi.visibility_range_end = 420.0
 			if lod: mi.visibility_range_begin = cut
 			elif small: mi.visibility_range_end = cut * 1.25
-			elif not n.ends_with("_l") and n != "f_teto": mi.visibility_range_end = cut
+			elif not n.ends_with("_l") and not n.begins_with("f_teto"): mi.visibility_range_end = cut
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if small or n.ends_with("_l") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
 
@@ -415,8 +415,9 @@ func update_view(sim: Sim, time: float, dt: float, cam: Vector3) -> void:
 static var _rad := {windmill = 5.0, ferris = 13.0}
 # árvores altas: o que conta é o tronco, a copa pode passar por cima da pista
 var woods := []      # árvores altas da mata: [posição, altura, raio da copa]
-const TRUNK := {samauma=3.4, arvore_gig=5.5, encantada=2.8, casa_arv=3.6, araucaria=1.3, acacia=2.0, palm_a=1.3, palm_b=1.2, cerejeira=2.0, cogumelo_g=2.6, oak_a=2.0, pine_a=1.8, pine_snow=1.8, bambu=1.2}
+const TRUNK := {samauma=3.4, arvore_gig=5.5, encantada=2.8, casa_arv=6.0, araucaria=1.3, acacia=2.0, palm_a=1.3, palm_b=1.2, cerejeira=2.0, cogumelo_g=2.6, oak_a=2.0, pine_a=1.8, pine_snow=1.8, bambu=1.2}
 static func radius(n: String) -> float:
+	if n.begins_with("f_"): return Forest.radius(n)
 	if TRUNK.has(n): return TRUNK[n]
 	if not _rad.has(n): var b := Models.mesh(n).get_aabb(); _rad[n] = maxf(maxf(-b.position.x, b.end.x), maxf(-b.position.z, b.end.z))
 	return _rad[n]
@@ -441,10 +442,22 @@ func horizon_tick(time: float) -> void:
 	for x in _sky_nodes: x[0].rotation.y = x[1] + time * x[2]
 func _decor_world() -> void:
 	var g := RandomNumberGenerator.new(); g.seed = t.info.seed * 13; var P := t.main; var put := {}; var dens: float = [.45, .75, 1.0, 1.2][q]; var air: bool = th.get("solta", false)
+	var add_f := func(n: String, p: Vector3, yaw: float, s: float):
+		var key := "%s|%d|%d" % [n, floori(p.x / 70.0), floori(p.z / 70.0)]; if not put.has(key): put[key] = []
+		put[key].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), p))
 	var add := func(n: String, p: Vector3, yaw: float, s: float):
 		var cs := 70.0 if n.begins_with("f_") else 130.0; var key := "%s|%d|%d" % [n, floori(p.x / cs), floori(p.z / cs)]
 		if not put.has(key): put[key] = []
 		put[key].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), p))
+		if Forest.has_lod(n):      # de longe entra a versão leve
+			key = key.replace(n + "|", n + "_l#|"); if not put.has(key): put[key] = []
+			put[key].append(put[key.replace("_l#", "")][-1])
+		if n.begins_with("cachoeira") and Forest.covers(th):   # mato agarrado na rocha e no alto da queda
+			var k := 1.0 if n == "cachoeira" else 2.9
+			for v in Forest.LEDGE: if v[4] <= k: var pv := p + Basis(Vector3.UP, yaw) * (Vector3(v[1], v[2], v[3]) * k * s); add_f.call(v[0], pv, yaw + v[1], s * (1.0 if k < 2.0 else 1.7))
+		if n == "casa_arv":        # a casa fica no alto de uma árvore gigante
+			key = key.replace("casa_arv|", "f_gigante|"); if not put.has(key): put[key] = []
+			put[key].append(Transform3D(Basis(Vector3.UP, yaw), p))
 	var face := func(p: Vector3, i: int) -> float: var d: Vector3 = P.pos[i] - p; return atan2(d.x, d.z)
 	Models.material("queda").set_shader_parameter("tint", Color(th.get("fall", "#58c8f0"))); Models.material("queda").set_shader_parameter("hot", th.get("hotfall", 0.0))
 	# marcos: um por trecho da volta, para o piloto saber onde está
@@ -479,9 +492,8 @@ func _decor_world() -> void:
 				var i := P.wrapi_(int((k + g.randf()) * P.n / float(th.sea[1]))); var sd := 1.0 if trial % 2 else -1.0; var p := P.at(i, sd * (P.wall[i] + 34.0 + trial * 9.0))
 				if clearance(p.x, p.z) < 26.0 or ground_y(p.x, p.z) > water_y - 2.5: continue
 				p.y = water_y + .2; add.call(th.sea[0], p, g.randf() * TAU, 1.5); break
-	if th.has("mata"): Forest.plant(self, g, add, q)
 	# beira da pista
-	for i in range(0, 0 if th.has("mata") else P.n, 4):
+	for i in range(0, 0 if th.near.is_empty() else P.n, 4):
 		if t.on_bridge(i, 4) or t.under_bridge(i, 4): continue
 		for sd in [-1.0, 1.0]:
 			if g.randf() > .66 * dens * float(th.get("near_d", 1.0)): continue
@@ -493,16 +505,17 @@ func _decor_world() -> void:
 			if r > 1.6: big.append([p, r])
 			add.call(n, p, face.call(p, i) if n in ["letreiro_a", "letreiro_b", "abobora", "lapide", "donut", "pirulito", "hut", "braco"] else g.randf() * TAU, s)
 	# entorno
-	for i in range(0, 0 if th.has("mata") else P.n, 5):
+	for i in range(0, 0 if th.far.is_empty() else P.n, 5):
 		for sd in [-1.0, 1.0]:
 			for k in 2:
-				if g.randf() > (.82 if k == 0 else .6) * dens: continue
+				if g.randf() > (.82 if k == 0 else .6) * dens * float(th.get("far_d", 1.0)): continue
 				var n: String = th.far[g.randi() % th.far.size()]; var s: float = g.randf_range(.85, 1.3) * float(th.get("far_s", 1.0)); var r := radius(n) * s; var p := P.at(i, sd * (P.wall[i] + r + (g.randf_range(2.5, 15.0) if k == 0 else g.randf_range(16.0, 84.0))))
 				if clearance(p.x, p.z) < r + 1.5 or blocked(p, r * .75) or not _clear_cuts(p, r): continue
 				p.y = (ground_y(p.x, p.z) - .35) if not air else P.pos[i].y + g.randf_range(-16, 12)
 				if p.y < water_y and not air: continue
 				if r > 1.4: big.append([p, r * .8])
 				add.call(n, p, face.call(p, i) + g.randf_range(-.3, .3), s)
+	if th.has("mata"): Forest.plant(self, g, add, q)
 	# arquibancadas na largada
 	for sd in [-1.0, 1.0]:
 		var i := P.wrapi_(-14 if sd < 0 else 8); var p := P.at(i, sd * (P.wall[i] + 4.5)); p.y = P.at(i, sd * P.wall[i]).y - .4

@@ -66,6 +66,7 @@ static func mesh(name: String) -> ArrayMesh:
 	return am
 
 static func surf(name: String) -> Array:
+	if name.begins_with("f_"): return []
 	load_all(); return _head.models[name].map(func(s): return s[0])
 
 ## Material de criatura: um por combinação de movimento, com o mesmo shader.
