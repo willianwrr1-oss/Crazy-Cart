@@ -529,6 +529,136 @@ Mesmo no nível mais leve o aparelho não manteve 60 FPS. Limitar em 30 deixa a 
 O aparelho tem pouca memória.|The device has little memory.|El dispositivo tiene poca memoria.
 A memória do aparelho não recomenda a Ultra.|Device memory is not enough for Ultra.|La memoria del dispositivo no es suficiente para Ultra.
 O jogo já fechou sozinho nesta versão com qualidade maior.|This version already closed unexpectedly at higher quality.|Esta versión ya se cerró sola con calidad mayor.
+Abra 10 pistas especiais|Open 10 special tracks|Abre 10 pistas especiales
+Abra as 30 pistas especiais|Open all 30 special tracks|Abre las 30 pistas especiales
+Ir para o torneio|Go to the tournament|Ir al torneo
+Pista especial|Special track|Pista especial
+Pista especial aberta:|Special track opened:|Pista especial abierta:
+Pistas especiais|Special tracks|Pistas especiales
+Pistas especiais abertas: toque para correr|Special tracks open: tap to race|Pistas especiales abiertas: toca para correr
+Seja campeão (1º lugar) para abrir 2 pistas especiais|Win the cup (1st place) to open 2 special tracks|Sé campeón (1.er lugar) para abrir 2 pistas especiales
+Seja campeão da %s (1º lugar) para abrir|Win the %s (1st place) to open|Sé campeón de la %s (1.er lugar) para abrir
+São 30 mundos. Cada copa vencida em 1º lugar abre dois deles, aqui e na tela do torneio. Elas não abrem no jogo rápido.|There are 30 worlds. Each cup won in 1st place opens two of them, here and on the tournament screen. They do not open in quick race.|Son 30 mundos. Cada copa ganada en 1.er lugar abre dos, aquí y en la pantalla del torneo. No se abren en carrera rápida.
+Revoada de araras|Flight of macaws|Bandada de guacamayos
+Chuva de folhas|Falling leaves|Lluvia de hojas
+Neblina da mata|Jungle mist|Neblina de la selva
+Rugido do Tiranossauro|Tyrannosaurus roar|Rugido del tiranosaurio
+Erupção no horizonte|Eruption on the horizon|Erupción en el horizonte
+Voo dos pterodáctilos|Pterodactyl flight|Vuelo de los pterodáctilos
+A baleia passa por cima|The whale passes overhead|La ballena pasa por encima
+Cardume de peixes|School of fish|Banco de peces
+Erupção de bolhas|Bubble eruption|Erupción de burbujas
+Chuva de meteoros|Meteor shower|Lluvia de meteoros
+Esquadrilha de naves|Starship squadron|Escuadrilla de naves
+Explosão solar|Solar flare|Explosión solar
+O dragão cospe fogo|The dragon breathes fire|El dragón escupe fuego
+Cavalaria a galope|Galloping cavalry|Caballería al galope
+Festa do reino|Kingdom festival|Fiesta del reino
+Grande erupção|Great eruption|Gran erupción
+Gêiseres em fúria|Raging geysers|Géiseres furiosos
+Bombas de lava|Lava bombs|Bombas de lava
+Aurora boreal intensa|Bright northern lights|Aurora boreal intensa
+Salto da baleia|Whale leap|Salto de la ballena
+Nevasca repentina|Sudden blizzard|Ventisca repentina
+Tempestade de areia|Sandstorm|Tormenta de arena
+Estouro da cavalhada|Horse stampede|Estampida de caballos
+Dinamite no cânion|Canyon dynamite|Dinamita en el cañón
+Nuvem de morcegos|Cloud of bats|Nube de murciélagos
+Relâmpagos|Lightning|Relámpagos
+O fantasma gigante|The giant ghost|El fantasma gigante
+Chuva de confeitos|Sprinkle shower|Lluvia de confites
+Fonte de chocolate|Chocolate fountain|Fuente de chocolate
+Fogos de açúcar|Sugar fireworks|Fuegos de azúcar
+Praga de escaravelhos|Scarab plague|Plaga de escarabajos
+Tempestade do deserto|Desert storm|Tormenta del desierto
+Luz das pirâmides|Light of the pyramids|Luz de las pirámides
+Vendaval de pétalas|Petal gale|Vendaval de pétalos
+Revoada das garças|Flight of herons|Bandada de garzas
+Festival de fogos|Fireworks festival|Festival de fuegos
+A grande migração|The great migration|La gran migración
+Rugido do leão|Lion's roar|Rugido del león
+Revoada no entardecer|Birds at dusk|Bandada al atardecer
+Apagão de neon|Neon blackout|Apagón de neón
+Comboio voador|Flying convoy|Convoy volador
+Show de hologramas|Hologram show|Show de hologramas
+Blocos caindo|Falling blocks|Bloques que caen
+Desfile dos bonecos|Toy parade|Desfile de muñecos
+Festa de confete|Confetti party|Fiesta de confeti
+Jatos de fogo|Jets of fire|Chorros de fuego
+Dança dos diabretes|Dance of the imps|Danza de los diablillos
+Tremor do submundo|Underworld tremor|Temblor del inframundo
+Golfinhos saltam sobre a pista|Dolphins leap over the track|Delfines saltan sobre la pista
+Arco-íris|Rainbow|Arcoíris
+Gaivotas em revoada|Flock of seagulls|Bandada de gaviotas
+Desmoronamento|Cave-in|Derrumbe
+Enxame de morcegos|Swarm of bats|Enjambre de murciélagos
+Cristais cantantes|Singing crystals|Cristales cantores
+Cavalgada dos pégasos|Ride of the pegasi|Cabalgata de los pegasos
+Chuva de estrelas|Star shower|Lluvia de estrellas
+O dragão das nuvens|The cloud dragon|El dragón de las nubes
+Dança das fadas|Dance of the fairies|Danza de las hadas
+Chuva de vaga-lumes|Firefly shower|Lluvia de luciérnagas
+A floresta acende|The forest lights up|El bosque se enciende
+Corrida de bigas|Chariot race|Carrera de cuadrigas
+Revoada das pombas|Flight of doves|Bandada de palomas
+Triunfo do imperador|The emperor's triumph|Triunfo del emperador
+Queda de folhas gigantes|Giant falling leaves|Caída de hojas gigantes
+Revoada na copa|Birds in the canopy|Bandada en la copa
+Raios de sol na mata|Sunbeams in the woods|Rayos de sol en el bosque
+Batalha naval|Naval battle|Batalla naval
+Chuva de moedas|Coin shower|Lluvia de monedas
+O tubarão ataca|The shark attacks|El tiburón ataca
+Avalanche ao longe|Distant avalanche|Avalancha a lo lejos
+Rebanho de cabras|Herd of goats|Rebaño de cabras
+Nevasca alpina|Alpine blizzard|Ventisca alpina
+Jato de faíscas|Jet of sparks|Chorro de chispas
+Marcha dos robôs|March of the robots|Marcha de los robots
+Alerta vermelho|Red alert|Alerta roja
+Desfile das arraias|Parade of rays|Desfile de las rayas
+Despertar dos cristais|Awakening of the crystals|Despertar de los cristales
+Maré de águas-vivas|Tide of jellyfish|Marea de medusas
+Nuvem de borboletas|Cloud of butterflies|Nube de mariposas
+Ventania de pétalas|Petal windstorm|Ventarrón de pétalos
+Corrida dos coelhos|Rabbit run|Carrera de los conejos
+Arco-íris na névoa|Rainbow in the mist|Arcoíris en la bruma
+Tromba-d'água|Flash flood|Tromba de agua
+Piracema|Fish run|Salto de los peces
+Frota de dirigíveis|Airship fleet|Flota de dirigibles
+Escape de vapor|Steam burst|Escape de vapor
+As badaladas do relógio|The clock strikes|Las campanadas del reloj
+Passagem dos mamutes|Passing of the mammoths|Paso de los mamuts
+Nevasca glacial|Glacial blizzard|Ventisca glacial
+Ruptura da geleira|Glacier break|Ruptura del glaciar
+Floresta Amazônica|Amazon Rainforest|Selva Amazónica
+Era dos Dinossauros|Age of Dinosaurs|Era de los Dinosaurios
+Reino Submarino|Undersea Kingdom|Reino Submarino
+Corrida Espacial|Space Race|Carrera Espacial
+Reino Medieval|Medieval Kingdom|Reino Medieval
+Mundo dos Vulcões|World of Volcanoes|Mundo de los Volcanes
+Polo Norte Congelado|Frozen North Pole|Polo Norte Helado
+Velho Oeste|Wild West|Viejo Oeste
+Mansão Assombrada|Haunted Mansion|Mansión Embrujada
+Reino dos Doces|Candy Kingdom|Reino de los Dulces
+Egito Antigo|Ancient Egypt|Antiguo Egipto
+Japão das Cerejeiras|Cherry Blossom Japan|Japón de los Cerezos
+Safári Africano|African Safari|Safari Africano
+Cidade Cyberpunk|Cyberpunk City|Ciudad Cyberpunk
+Quarto dos Brinquedos|Toy Room|Cuarto de los Juguetes
+Mundo Infernal|Underworld|Mundo Infernal
+Ilha Tropical|Tropical Island|Isla Tropical
+Mina Abandonada|Abandoned Mine|Mina Abandonada
+Reino das Nuvens|Kingdom of the Clouds|Reino de las Nubes
+Floresta Mágica|Magic Forest|Bosque Mágico
+Roma Antiga|Ancient Rome|Antigua Roma
+Árvores Gigantes|Giant Trees|Árboles Gigantes
+Ilha dos Piratas|Pirate Island|Isla de los Piratas
+Montanhas Alpinas|Alpine Mountains|Montañas Alpinas
+Fábrica dos Robôs|Robot Factory|Fábrica de Robots
+Cidade Perdida de Atlântida|Lost City of Atlantis|Ciudad Perdida de Atlántida
+Campo das Flores|Flower Fields|Campo de las Flores
+Cachoeiras Gigantes|Giant Waterfalls|Cascadas Gigantes
+Cidade Steampunk|Steampunk City|Ciudad Steampunk
+Era do Gelo|Ice Age|Era de Hielo
 '''
 R = {}
 for l in T.strip().split('\n'):
@@ -539,6 +669,6 @@ json.dump(R, open(base + '/assets/lang.json', 'w'), ensure_ascii=False, indent=0
 used = set()
 for f in glob.glob(base + '/scripts/*.gd'): used |= set(re.findall(r'UI\.L\("((?:[^"\\]|\\.)*)"\)', open(f).read())) | set(re.findall(r'\bL\("([^"]+)"\)', open(f).read()))
 d = open(base + '/scripts/data.gd').read()
-used |= set(re.findall(r'(?:desc|t)="([^"]{4,})"', d)) | {x for x in re.findall(r'name="([^"]*)"', d)}
+used |= set(re.findall(r'(?:desc|t)="([^"]{4,})"', d)) | {x for x in re.findall(r'name="([^"]*)"', d)} | set(re.findall(r'\{n="([^"]+)"', open(base + '/scripts/worlds.gd').read())) | set(re.findall(r'\["([^"]+)", "w_', open(base + '/scripts/worlds.gd').read()))
 used -= {x for x in re.findall(r'\{name="([^"]*)", car=', d)} | {'mira', 'busca', 'solta', 'lider', 'todos'}
 print(len(R), 'textos; faltando:', sorted(used - set(R)))

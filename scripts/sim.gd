@@ -14,6 +14,7 @@ var laps := 3
 var time := -COUNT
 var tick := 0
 var diff := 1
+var grav := 1.0            # gravidade do mundo (menor no espaço e nas nuvens)
 var assist := true
 var events: Array = []
 var shots: Array = []     # melões e bombas em movimento
@@ -31,7 +32,7 @@ var _uid := 1
 var autopilot := false   # só nos testes: o carro do jogador é guiado pelo computador
 
 func setup(t: Track, ks: Array, nl: int, df: int, sd: int) -> void:
-	track = t; laps = nl; diff = df; rng.seed = sd; surf_i = Data.SURF.find(t.theme.surf); damp = t.theme.get("damp", false) and t.theme.surf != "molhado"
+	track = t; grav = t.theme.get("grav", 1.0); laps = nl; diff = df; rng.seed = sd; surf_i = Data.SURF.find(t.theme.surf); damp = t.theme.get("damp", false) and t.theme.surf != "molhado"
 	karts.assign(ks); _index()
 	var M := t.main
 	for i in karts.size():
@@ -56,7 +57,7 @@ func save() -> Dictionary:
 	return {track = track.info.id, laps = laps, time = time, tick = tick, diff = diff, karts = karts.map(func(k): return k.save()), shots = shots.duplicate(true), oils = oils.duplicate(true),
 		box_t = box_t, coin_t = coin_t, obst_t = obst_t, finished = finished, over = over, rng = [rng.seed, rng.state], uid = _uid}
 func restore(t: Track, d: Dictionary) -> void:
-	track = t; surf_i = Data.SURF.find(t.theme.surf); damp = t.theme.get("damp", false) and t.theme.surf != "molhado"; laps = d.laps; time = d.time; tick = d.tick; diff = d.diff; shots = d.shots.duplicate(true); oils = d.get("oils", d.get("bananas", [])).duplicate(true)
+	track = t; grav = t.theme.get("grav", 1.0); surf_i = Data.SURF.find(t.theme.surf); damp = t.theme.get("damp", false) and t.theme.surf != "molhado"; laps = d.laps; time = d.time; tick = d.tick; diff = d.diff; shots = d.shots.duplicate(true); oils = d.get("oils", d.get("bananas", [])).duplicate(true)
 	box_t = d.box_t; coin_t = d.coin_t; obst_t = d.obst_t; finished = d.finished; over = d.over; rng.seed = d.rng[0]; rng.state = d.rng[1]; _uid = d.uid
 	for s in shots: s.kind = Data.item_id(s.kind)
 	karts.clear()
@@ -215,7 +216,7 @@ func _move(k: Kart) -> void:
 	# altura
 	var gy := track.ground(k.pos, k.pid, i)
 	if k.air:
-		k.vy -= GRAV * DT; k.pos.y += k.vy * DT
+		k.vy -= GRAV * grav * DT; k.pos.y += k.vy * DT
 		if k.pos.y <= gy:
 			var v := k.vy; k.pos.y = gy; k.air = false; k.vy = 0.0
 			if v < -7.0: ev("land", k, {f = clampf(-v / 16.0, .2, 1.0)})

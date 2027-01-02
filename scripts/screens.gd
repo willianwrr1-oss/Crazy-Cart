@@ -56,7 +56,7 @@ func home() -> void:
 	for b in [["Garagem", func(): m.gar.show(), "garage"], ["Competidores", names, "people"], ["Objetivos", goals, "target"], ["Opções", settings, "gear"]]: g.add_child(UI.grow(UI.button(UI.L(b[0]), b[1], "dark", b[2], 21, 54)))
 	var R := UI.vb(8); R.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(UI.grow(R)); var top := UI.hb(10); top.alignment = BoxContainer.ALIGNMENT_END; top.mouse_filter = Control.MOUSE_FILTER_IGNORE; R.add_child(top)
 	if m.update_ready: top.add_child(UI.button(UI.L("Atualizar"), func(): _tab = "Sistema"; settings(), "gold", "update", 20, 48))
-	top.add_child(m.wallet()); R.add_child(_vfill()); var c := Data.car(Store.d.cur); var card := UI.panel(UI.vb(0, [UI.label(UI.L(c.name).to_upper(), 34, Color.WHITE, UI.slant(), 2), UI.label("%s  ·  %d/%d %s  ·  v%s" % [Store.d.name, Store.d.tracks.size(), Data.TRACKS.size(), UI.L("pistas"), m.V.NAME], 18, UI.MUTED, UI.font_s, 2)]), Color(UI.INK, .72), 10, 12); card.size_flags_horizontal = Control.SIZE_SHRINK_END; R.add_child(card)
+	top.add_child(m.wallet()); R.add_child(_vfill()); var c := Data.car(Store.d.cur); var card := UI.panel(UI.vb(0, [UI.label(UI.L(c.name).to_upper(), 34, Color.WHITE, UI.slant(), 2), UI.label("%s  ·  %d/%d %s  ·  v%s" % [Store.d.name, Store.open_count(), Data.count(), UI.L("pistas"), m.V.NAME], 18, UI.MUTED, UI.font_s, 2)]), Color(UI.INK, .72), 10, 12); card.size_flags_horizontal = Control.SIZE_SHRINK_END; R.add_child(card)
 func _vfill() -> Control: var s := UI.space(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; return s
 func _best_cup() -> int:
 	var b := 0
@@ -65,10 +65,14 @@ func _best_cup() -> int:
 
 # ---------------------------------------------------------------- jogo rápido
 func _lap_opts(i: int) -> int: return Data.track(i).laps
+var _spec := false              # aba das pistas especiais
 func quick() -> void:
 	if not Store.has_track(_track): _track = 0
+	if _spec and _track < Data.BASE:
+		for c in Data.CUPS.size(): if Store.champion(c): _track = Data.prizes(c)[0]; break
+	elif not _spec and _track >= Data.BASE: _track = 0
 	var v: VBoxContainer = m.open("quick", UI.L("Jogo rápido"), m.home); var h := UI.hb(18); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
-	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); var sc := UI.scroll(g); sc.size_flags_stretch_ratio = 1.75; h.add_child(sc); var side := UI.vb(9); var sp := UI.panel(side, Color(UI.PANEL, .92), 18, 16); h.add_child(UI.grow(sp)); var cells := {}
+	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); var sc := UI.scroll(g, "pistas%s" % _spec); var tb := UI.hb(8); var left := UI.vb(8, [tb, sc]); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; left.size_flags_horizontal = Control.SIZE_EXPAND_FILL; left.size_flags_stretch_ratio = 1.75; h.add_child(left); var side := UI.vb(9); var sp := UI.panel(side, Color(UI.PANEL, .92), 18, 16); h.add_child(UI.grow(sp)); var cells := {}
 	var fill := func():
 		for c in side.get_children(): c.queue_free()
 		_track_info(side, _track); var lap := UI.label(str(_laps), 28, Color.WHITE, UI.font_b, 1); lap.custom_minimum_size.x = 40
@@ -77,28 +81,37 @@ func quick() -> void:
 		side.add_child(UI.hb(8, [UI.grow(UI.label(UI.L("Voltas"), 21, UI.MUTED)), UI.button("-", func(): st.call(-1), "ghost", "", 26, 46), lap, UI.button("+", func(): st.call(1), "ghost", "", 26, 46)]))
 		side.add_child(_choice(UI.L("Dificuldade"), ["Fácil", "Médio", "Difícil", "Insano"], "diff")); side.add_child(_vfill())
 		side.add_child(UI.hb(10, [UI.button(UI.L(Data.car(Store.d.cur).name), func(): m.gar.show(quick), "dark", "garage", 21, 64), UI.grow(UI.button(UI.L("Correr"), func(): m.start_quick(_track, _laps), "main", "flag", 30, 64))]))
-	for i in Data.TRACKS.size():
+	for q in [[false, "Pistas", Store.d.tracks.size(), Data.BASE, "flag"], [true, "Pistas especiais", Store.open_count() - Store.d.tracks.size(), Worlds.TRACKS.size(), "cup"]]:
+		tb.add_child(UI.grow(UI.button("%s  %d/%d" % [UI.L(q[1]), q[2], q[3]], func(): _spec = q[0]; _track = 0 if not _spec else _track; quick(), "main" if _spec == q[0] else "dark", q[4], 20, 50)))
+	for i in (range(Data.BASE, Data.count()) if _spec else range(Data.BASE)):
 		var on := Store.has_track(i); var b := _track_cell(i, on); g.add_child(b); cells[i] = b
 		b.pressed.connect(func():
 			Audio.play("toque", .7)
 			if not Store.has_track(i): dialog(UI.L("Pista bloqueada"), "%s\n%s" % [UI.L(Data.track(i).name), Store.need(i)], [[UI.L("Certo"), func(): pass, "main"]]); return
-			_mark(cells[_track], false); _track = i; _mark(b, true); fill.call())
-	_mark(cells[_track], true); fill.call(); await m.get_tree().process_frame
-	if is_instance_valid(sc) and is_instance_valid(cells[_track]): sc.ensure_control_visible(cells[_track])
+			if cells.has(_track): _mark(cells[_track], false)
+			_track = i; _mark(b, true); fill.call())
+	if cells.has(_track): _mark(cells[_track], true); fill.call()
+	else:
+		side.add_child(UI.title(UI.L("Pistas especiais"), 30)); side.add_child(UI.wrap(UI.label(UI.L("São 30 mundos. Cada copa vencida em 1º lugar abre dois deles, aqui e na tela do torneio. Elas não abrem no jogo rápido."), 20, UI.MUTED))); side.add_child(_vfill()); side.add_child(UI.button(UI.L("Ir para o torneio"), cups, "main", "cup", 26, 64))
+	await m.get_tree().process_frame
+	if is_instance_valid(sc) and cells.has(_track) and is_instance_valid(cells[_track]): sc.ensure_control_visible(cells[_track])
 func _mark(b: Button, on: bool) -> void:
 	if not is_instance_valid(b): return
 	b.add_theme_stylebox_override("normal", UI.box(Color("#3a2fa0") if on else Color("#241d68"), 12, UI.GOLD if on else Color.TRANSPARENT, 3 if on else 0)); b.add_theme_stylebox_override("hover", b.get_theme_stylebox("normal"))
 func _track_cell(i: int, on: bool) -> Button:
-	var t := Data.track(i); var b := Button.new(); UI.foc(b); b.custom_minimum_size = Vector2(150, 132); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_contents = true; b.add_theme_stylebox_override("pressed", UI.box(Color("#4a3cc0"), 12)); _mark(b, false); var th: Dictionary = Data.THEMES[t.theme]
+	var t := Data.track(i); var b := Button.new(); UI.foc(b); b.custom_minimum_size = Vector2(150, 132); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.clip_contents = true; b.add_theme_stylebox_override("pressed", UI.box(Color("#4a3cc0"), 12)); _mark(b, false); var th: Dictionary = Data.theme(t.theme)
 	var o := Control.new(); o.set_anchors_preset(Control.PRESET_FULL_RECT); o.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(o); var best: int = int(Store.res(i).get("quick", 99)); var lock := UI.icon("lock"); var star := UI.icon("cup"); var tk := trk(i)
 	o.draw.connect(func():
 		var c := Color(th.sky[0]).lerp(Color(th.ground), .35) if on else Color("#3a3566"); o.draw_style_box(UI.box(c, 9), Rect2(6, 6, o.size.x - 12, 82)); var mp := UI.map_points(tk, Rect2(14, 14, o.size.x - 28, 66)); o.draw_polyline(mp.main, Color(0, 0, 0, .3), 7, true); o.draw_polyline(mp.main, Color(1, 1, 1, 1.0 if on else .35), 3.5, true)
 		if not on: o.draw_texture_rect(lock, Rect2(o.size.x * .5 - 15, 30, 30, 30), false)
-		o.draw_string(UI.font_h, Vector2(10, 107), "%d  %s" % [i + 1, UI.L(t.name)], HORIZONTAL_ALIGNMENT_LEFT, o.size.x - 18, 18, Color.WHITE if on else Color("#9d98cc")); o.draw_string(UI.font_t, Vector2(10, 125), UI.L(th.name), HORIZONTAL_ALIGNMENT_LEFT, o.size.x - 44, 15, UI.MUTED)
+		o.draw_string(UI.font_h, Vector2(10, 107), ("%d  %s" % [i + 1, UI.L(t.name)]) if i < Data.BASE else UI.L(t.name), HORIZONTAL_ALIGNMENT_LEFT, o.size.x - 18, 18, Color.WHITE if on else Color("#9d98cc")); o.draw_string(UI.font_t, Vector2(10, 125), UI.L(th.name) if i < Data.BASE else UI.L(Data.CUPS[Data.cup_of(i)][0]), HORIZONTAL_ALIGNMENT_LEFT, o.size.x - 44, 15, UI.MUTED)
 		if best <= 3: o.draw_texture_rect(star, Rect2(o.size.x - 30, 108, 20, 20), false, [UI.GOLD, Color("#dfe6f2"), Color("#e89a5a")][best - 1]))
 	return b
 func _track_info(p: VBoxContainer, i: int) -> void:
-	var t := Data.track(i); var tk := trk(i); var th: Dictionary = Data.THEMES[t.theme]; p.add_child(UI.wrap(UI.title(UI.L(t.name), 30))); var hc := UI.hb(6, [UI.chip(UI.L(th.name), Color(th.sky[0]).darkened(.15), Color.WHITE, 16), UI.chip(UI.L(Data.SHAPES[t.shape].name), UI.LINE, Color.WHITE, 16)]); p.add_child(hc); var sk := Store.sky(i); p.add_child(UI.hb(6, _sky_chips(i, sk))); p.add_child(UI.outline(tk, Vector2(200, 118))); var sf := Data.surf(i, sk)
+	var t := Data.track(i); var tk := trk(i); var th: Dictionary = Data.theme(t.theme); p.add_child(UI.wrap(UI.title(UI.L(t.name), 30))); var hc := UI.hb(6, [UI.chip(UI.L(th.name) if i < Data.BASE else UI.L("Pista especial"), Color(th.sky[0]).darkened(.15), Color.WHITE, 16), UI.chip(UI.L(Data.SHAPES[t.shape].name), UI.LINE, Color.WHITE, 16)]); p.add_child(hc); var sk := Store.sky(i);
+	if i < Data.BASE: p.add_child(UI.hb(6, _sky_chips(i, sk))); p.add_child(UI.outline(tk, Vector2(200, 118)))
+	else: p.add_child(UI.outline(tk, Vector2(200, 52))); p.add_child(UI.wrap(UI.label("★ " + "\n★ ".join(th.events.map(func(e): return UI.L(e.n))), 16, UI.GOLD)))
+	var sf := Data.surf(i, sk)
 	var r := Store.res(i); var ty := Data.tyre(Store.tyre_for(i, sk)); var gr := Data.grip(ty.id, sf, sk.rain)
 	for q in [["Extensão", "%.1f km" % (tk.len * .003)], ["Piso", UI.L(Data.SURF_NAME[sf])], ["Melhor volta", UI.clock(r.get("best", 0.0))]]: p.add_child(UI.hb(8, [UI.grow(UI.label(UI.L(q[0]), 18, UI.MUTED)), UI.label(q[1], 19, Color.WHITE, UI.font_s)]))
 	p.add_child(UI.hb(8, [UI.grow(UI.label("%s: %s" % [UI.L("Pneu automático") if Store.opt("auto_tyre") else UI.L("Pneu"), UI.L(ty.name)], 18, UI.MUTED)), UI.chip(UI.L("Ideal") if gr >= 1.05 else (UI.L("Bom") if gr >= .95 else UI.L("Fraco aqui")), UI.GREEN if gr >= 1.05 else (UI.LINE if gr >= .95 else UI.RED), UI.INK if gr >= 1.05 else Color.WHITE, 15)]))
@@ -130,11 +143,18 @@ func cups() -> void:
 	var d := UI.vb(10); var pn := UI.panel(d, Color(UI.PANEL, .92), 20, 16); pn.size_flags_stretch_ratio = 1.5; h.add_child(UI.grow(pn, 1.6)); var cu: Array = Data.CUPS[_cup]; var open := Store.cup_open(_cup); var mine: bool = run.has("cup") and int(run.cup) == _cup
 	d.add_child(UI.hb(12, [UI.grow(UI.title(UI.L(cu[0]), 32, Color(cu[2]).lightened(.25))), UI.chip(UI.L("Prêmios ×%s") % str(cu[1]), UI.LINE)])); var rl := UI.vb(6); d.add_child(UI.scroll(rl))
 	for k in Data.ROUNDS:
-		var i := Data.cup_track(_cup, k); var sk := Store.cup_sky(_cup, k); var t := Data.track(i); var done: bool = mine and k < int(run.round); var now: bool = mine and k == int(run.round); var best := int(Store.res(i).get("cup", 99)); var th: Dictionary = Data.THEMES[t.theme]
+		var i := Data.cup_track(_cup, k); var sk := Store.cup_sky(_cup, k); var t := Data.track(i); var done: bool = mine and k < int(run.round); var now: bool = mine and k == int(run.round); var best := int(Store.res(i).get("cup", 99)); var th: Dictionary = Data.theme(t.theme)
 		var row := UI.hb(12, [UI.label(str(k + 1), 26, UI.GOLD if now else UI.MUTED, UI.font_b), UI.outline(trk(i), Vector2(70, 46), Color.WHITE, 3.0), UI.grow(UI.vb(0, [UI.label(UI.L(t.name), 22, Color.WHITE, UI.font_h), UI.label("%s · %s · %s" % [UI.L(th.name), UI.L(Data.SHAPES[t.shape].name), UI.L(Data.SURF_NAME[Data.surf(i, sk)])] + ("  ·  %s: %s" % [UI.L("Pneu"), UI.L(Data.tyre(Store.tyre_for(i, sk)).name)] if now else ""), 15, UI.MUTED)]))] + (_sky_chips(i, sk) if mine and not done else []))
 		if done: row.add_child(UI.pic("check", 26, UI.GREEN))
 		elif best <= 3: row.add_child(UI.pic("cup", 26, [UI.GOLD, Color("#dfe6f2"), Color("#e89a5a")][best - 1]))
 		rl.add_child(UI.panel(row, Color(1, 1, 1, .10 if now else .04), 8, 10, UI.GOLD if now else Color.TRANSPARENT))
+	# as duas pistas especiais deste título: dá para correr nelas daqui, antes de começar o campeonato
+	var won := Store.champion(_cup); var wr := UI.hb(8); d.add_child(UI.vb(4, [UI.label(UI.L("Pistas especiais abertas: toque para correr") if won else UI.L("Seja campeão (1º lugar) para abrir 2 pistas especiais"), 17, UI.GREEN if won else UI.GOLD), wr]))
+	for i in Data.prizes(_cup):
+		var tap2 := func():
+			if Store.has_track(i): _track = i; _spec = true; m.start_quick(i, Data.track(i).laps)
+			else: dialog(UI.L("Pista bloqueada"), "%s\n%s" % [UI.L(Data.track(i).name), Store.need(i)], [[UI.L("Certo"), func(): pass, "main"]])
+		var wb := UI.button(UI.L(Data.track(i).name), tap2, "gold" if won else "ghost", "play" if won else "lock", 19, 50); wb.clip_text = true; wr.add_child(UI.grow(wb))
 	if not open:
 		d.add_child(UI.wrap(UI.label(UI.L("Para abrir:") + " " + UI.L("Termine a %s no pódio") % UI.L(Data.CUPS[_cup - 1][0]), 17, UI.GOLD))); return
 	if mine:
@@ -319,8 +339,8 @@ func layout_editor() -> void:
 
 # ---------------------------------------------------------------- carregamento
 func loading(cfg: Dictionary) -> void:
-	var t := Data.track(cfg.track); var th: Dictionary = Data.THEMES[t.theme]; var v: VBoxContainer = m.open("load", "", Callable(), false, ""); m.page.get_node("pad").modulate.a = 1.0; var bg := ColorRect.new(); bg.color = Color(th.sky[0]).darkened(.45); bg.set_anchors_preset(Control.PRESET_FULL_RECT); m.page.add_child(bg); m.page.move_child(bg, 1); v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var L := UI.vb(8, [UI.label((UI.L("%s · corrida %d de 8") % [UI.L(Data.CUPS[int(cfg.cup)][0]), int(cfg.round) + 1]) if cfg.mode == "cup" else UI.L("Jogo rápido"), 22, UI.GOLD, UI.font_h), UI.title(UI.L(t.name), 62), UI.label("%s · %s · %s" % [UI.L(th.name), UI.L(Data.SHAPES[t.shape].name), UI.L("%d voltas") % cfg.laps], 22, Color.WHITE), UI.hb(8, _sky_chips(cfg.track, {night = cfg.get("sky", {}).get("night", false), rain = cfg.get("sky", {}).get("rain", false)}) + [UI.chip("%s: %s" % [UI.L("Pneu"), UI.L(Data.tyre(Store.tyre_for(cfg.track, cfg.get("sky", {}))).name)], UI.LINE, Color.WHITE, 16)])]); L.alignment = BoxContainer.ALIGNMENT_CENTER
+	var t := Data.track(cfg.track); var th: Dictionary = Data.theme(t.theme); var v: VBoxContainer = m.open("load", "", Callable(), false, ""); m.page.get_node("pad").modulate.a = 1.0; var bg := ColorRect.new(); bg.color = Color(th.sky[0]).darkened(.45); bg.set_anchors_preset(Control.PRESET_FULL_RECT); m.page.add_child(bg); m.page.move_child(bg, 1); v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var L := UI.vb(8, [UI.label((UI.L("%s · corrida %d de 8") % [UI.L(Data.CUPS[int(cfg.cup)][0]), int(cfg.round) + 1]) if cfg.mode == "cup" else UI.L("Jogo rápido"), 22, UI.GOLD, UI.font_h), UI.title(UI.L(t.name), 62), UI.label("%s · %s · %s" % [UI.L(th.name), UI.L(Data.SHAPES[t.shape].name), UI.L("%d voltas") % cfg.laps], 22, Color.WHITE), UI.hb(8, ([] if int(cfg.track) >= Data.BASE else _sky_chips(cfg.track, {night = cfg.get("sky", {}).get("night", false), rain = cfg.get("sky", {}).get("rain", false)})) + [UI.chip("%s: %s" % [UI.L("Pneu"), UI.L(Data.tyre(Store.tyre_for(cfg.track, cfg.get("sky", {}))).name)], UI.LINE, Color.WHITE, 16)])]); L.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(UI.hb(40, [UI.grow(L, 1.3), UI.grow(UI.outline(trk(cfg.track), Vector2(320, 300), Color.WHITE, 8.0))])); var tips := ["Solte a derrapagem na saída da curva para usar o miniturbo onde ele rende mais.", "O pneu certo para o piso vale mais do que um nível de motor.", "Atalhos são de terra: guarde um turbo para eles.", "Dez moedas no bolso deixam o carro 3% mais rápido.", "Melão azul a caminho? Um escudo resolve.", "Carro pesado empurra. Carro leve arranca.", "Não deu para desviar? Pule pouco antes do óleo ou do obstáculo.", "Com chuva, o pneu de chuva segura em qualquer piso. O clima aparece antes da largada."]
 	v.add_child(UI.label(UI.L(tips[randi() % tips.size()]), 20, Color(1, 1, 1, .8), null, 1))
 	for i in 2: await m.get_tree().process_frame
@@ -350,5 +370,6 @@ func _after(r: Dictionary, o: Dictionary) -> void:
 func _cup_end(r: Dictionary, o: Dictionary) -> void:
 	_cup = int(r.cfg.cup); var v: VBoxContainer = m.open("cupend", UI.L("Fim do campeonato"), cups, false, "podio"); var h := UI.hb(20); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h); var L := UI.vb(14); L.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(UI.grow(L)); var pl: int = o.cup_place; var c: Array = Data.CUPS[_cup]
 	var p := UI.pic("cup", 170, [UI.GOLD, Color("#dfe6f2"), Color("#e89a5a")][pl - 1] if pl <= 3 else UI.LINE); L.add_child(p); L.add_child(UI.label(UI.L(c[0]).to_upper(), 40, Color(c[2]).lightened(.3), UI.slant(), 1)); L.add_child(UI.label(UI.L("Campeão!") if pl == 1 else UI.L("%s no campeonato") % UI.ord(pl), 34, Color.WHITE, UI.font_b, 1)); L.add_child(UI.label("+" + UI.money(o.cup_prize), 40, UI.GOLD, UI.font_b, 1))
+	for i in o.get("worlds", []): L.add_child(UI.panel(UI.label("%s  %s" % [UI.L("Pista especial aberta:"), UI.L(Data.track(i).name)], 21, UI.INK, UI.font_s, 1), UI.GREEN, 10, 10))
 	if pl > 3: L.add_child(UI.wrap(UI.label(UI.L("Fique entre os três primeiros para abrir o próximo campeonato."), 19, UI.MUTED, null, 1)))
 	h.add_child(UI.scroll(_table(o.final))); v.add_child(UI.button(UI.L("Continuar"), cups, "main", "play", 26, 62)); Audio.play("vitoria" if pl <= 3 else "derrota")

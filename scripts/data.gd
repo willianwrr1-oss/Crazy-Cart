@@ -162,13 +162,14 @@ const TRACKS := [
 const TRIES := [0, 1, 41, 4, 24, 2, 2, 1, 31, 6, 3, 1, 22, 43, 21, 4, 8, 11, 1, 16, 3, 45, 1, 1, 7, 25, 2, 0, 2, 1, 6, 0, 278, 2, 47, 1, 3, 4, 25, 24, 1, 4, 15, 3, 0, 0, 0, 5, 0, 10, 4, 1, 8, 0, 2, 1, 12, 6, 20, 4, 30, 17, 16, 5, 5, 42, 31, 2, 0, 7]
 ## 15 copas de 8 corridas: nome, prêmio, cor.
 const ROUNDS := 8
+const BASE := 70                 # pistas comuns; as especiais (Worlds) vêm depois, de duas em duas por copa vencida
 const CUPS := [
 	["Copa Estreante", 1.0, "#3fdc6a"], ["Copa Bairro", 1.12, "#12c4b8"], ["Copa Litoral", 1.25, "#1d9bf0"], ["Copa Sertão", 1.4, "#d98c3a"], ["Copa Estadual", 1.55, "#2447e8"],
 	["Copa Faísca", 1.75, "#7a2cf0"], ["Copa Metrópole", 1.95, "#8a94a6"], ["Copa Nacional", 2.15, "#ff3da6"], ["Copa Relâmpago", 2.4, "#ff6a13"], ["Copa Aventura", 2.65, "#17b34f"],
 	["Copa Continental", 2.95, "#e8202e"], ["Copa Tempestade", 3.25, "#4f7cff"], ["Copa Mundial", 3.6, "#c3ccd8"], ["Copa Lendária", 4.0, "#c04bff"], ["Copa Suprema", 4.6, "#ffc21a"],
 ]
 ## Pista da corrida k na copa c: a janela de 8 anda pelas 70 pistas, então algumas voltam na copa seguinte, com outro clima.
-static func cup_track(c: int, k: int) -> int: return roundi(c * float(TRACKS.size() - ROUNDS) / (CUPS.size() - 1)) + k
+static func cup_track(c: int, k: int) -> int: return roundi(c * float(BASE - ROUNDS) / (CUPS.size() - 1)) + k
 # ordem até a 1.5.0, para converter o progresso salvo
 const OLD_TRACKS := ["Baía do Coral", "Avenida Central", "Vale dos Girassóis", "Trilha do Cogumelo", "Roda-Gigante", "Dunas Douradas", "Cais 9", "Pico do Falcão", "Lago Congelado", "Luzes da Capital", "Ilha dos Papagaios", "Rodovia Neon", "Serra Azul", "Fazenda Boa Vista", "Cratera Rubra", "Oásis Perdido", "Montanha-Russa", "Bosque Outonal", "Distrito Financeiro", "Nevasca", "Terminal de Cargas", "Arena Meia-Noite", "Costa dos Ventos", "Rio de Lava", "Órbita 7", "Estrada do Milharal", "Cânion Vermelho", "Geleira Eterna", "Carrossel Maluco", "Viaduto Norte", "Mata Fechada", "Garganta do Condor", "Porto Tempestade", "Avenida dos Cassinos", "Forja do Dragão", "Praia do Naufrágio", "Matriz Cromada", "Tempestade de Areia", "Moinhos Gigantes", "Tenda dos Espelhos", "Metrópole", "Raízes Antigas", "Cume Branco", "Doca Fantasma", "Noite de Gala", "Passo das Águias", "Coração do Vulcão", "Tsunami", "Velocidade da Luz", "Grande Final"]
 const OLD_CUPS := ["Copa Estreante", "Copa Bairro", "Copa Litoral", "Copa Estadual", "Copa Faísca", "Copa Nacional", "Copa Relâmpago", "Copa Continental", "Copa Mundial", "Copa Suprema"]
@@ -177,7 +178,7 @@ const GOALS := [
 	{id="g4", t="Colete 300 moedas", k="coins", n=300, r=2000}, {id="g5", t="Faça 100 ultrapassagens", k="overtakes", n=100, r=2500}, {id="g6", t="Acerte 40 adversários", k="hits", n=40, r=2500},
 	{id="g7", t="Solte 80 miniturbos na derrapagem", k="minis", n=80, r=3000}, {id="g8", t="Seja campeão de uma copa", k="cups", n=1, r=4000}, {id="g9", t="Tenha 4 carros na garagem", k="cars", n=4, r=5000},
 	{id="g10", t="Desbloqueie 25 pistas", k="tracks", n=25, r=6000}, {id="g11", t="Vença 25 corridas", k="wins", n=25, r=12000}, {id="g12", t="Seja campeão de 10 copas", k="cups", n=10, r=40000},
-	{id="g13", t="Desbloqueie as 70 pistas", k="tracks", n=70, r=30000},
+	{id="g13", t="Desbloqueie as 70 pistas", k="tracks", n=70, r=30000}, {id="g14", t="Abra 10 pistas especiais", k="worlds", n=10, r=15000}, {id="g15", t="Abra as 30 pistas especiais", k="worlds", n=30, r=60000},
 ]
 
 ## Itens que mudaram de nome (1.2.0 e 1.3.0): uma corrida salva antes ainda abre.
@@ -188,21 +189,28 @@ static func car(id: String) -> Dictionary:
 static func tyre(id: String) -> Dictionary:
 	for c in TYRES: if c.id == id: return c
 	return TYRES[0]
+static func count() -> int: return BASE + Worlds.TRACKS.size()
+## As duas pistas especiais que o título da copa c abre, e a copa que abre a pista i.
+static func prizes(c: int) -> Array: return [BASE + c * 2, BASE + c * 2 + 1]
+static func cup_of(i: int) -> int: return (i - BASE) / 2
+static func theme(n: String) -> Dictionary: return THEMES[n] if THEMES.has(n) else Worlds.THEMES[n]
+static func tries(i: int) -> int: return TRIES[i] if i < BASE else (Worlds.TRIES[i - BASE] if i - BASE < Worlds.TRIES.size() else 0)
 static func track(i: int) -> Dictionary:
-	var t: Array = TRACKS[i]
+	var t: Array = TRACKS[i] if i < BASE else Worlds.TRACKS[i - BASE]
 	return {id=i, name=t[0], theme=t[1], shape=t[2], len=float(t[3]), seed=int(t[4]), laps=int(t[5])}
 
 # ---------------------------------------------------------------- hora e clima
 ## Sorteio de dia, noite e chuva. A chave muda a cada corrida; a mesma chave dá o mesmo clima (por isso aparece antes de largar).
 static func sky(i: int, key: int) -> Dictionary:
-	var th: Dictionary = THEMES[track(i).theme]; var rng := RandomNumberGenerator.new(); rng.seed = hash([i, key, "clima"])
+	var th: Dictionary = theme(track(i).theme); var rng := RandomNumberGenerator.new(); rng.seed = hash([i, key, "clima"])
+	if i >= BASE: return {night = float(th.get("stars", 0.0)) > 0.0, rain = false}      # cada mundo tem a própria atmosfera
 	var night := rng.randf() < .36; var rain := rng.randf() < .32
 	if key == 0: night = false; rain = false            # primeira corrida: dia seco
 	return {night = night or float(th.get("stars", 0.0)) > 0.0, rain = rain and th.surf != "areia"}   # na areia não chove
 ## Piso de verdade naquela condição: asfalto com chuva vira pista molhada.
 static func surf(i: int, sk: Dictionary) -> String:
-	var b: String = THEMES[track(i).theme].surf; return "molhado" if b == "asfalto" and sk.get("rain", false) else b
-static func snowy(i: int) -> bool: return THEMES[track(i).theme].surf in ["neve", "gelo"]
+	var b: String = theme(track(i).theme).surf; return "molhado" if b == "asfalto" and sk.get("rain", false) else b
+static func snowy(i: int) -> bool: return theme(track(i).theme).surf in ["neve", "gelo"]
 static func sky_name(i: int, sk: Dictionary) -> Array:
 	return ["Noite" if sk.get("night", false) else "Dia", ("Nevando" if snowy(i) else "Chuva") if sk.get("rain", false) else "Tempo seco"]
 ## Aderência do pneu no piso, com o desconto de piso encharcado onde a chuva não troca o piso.

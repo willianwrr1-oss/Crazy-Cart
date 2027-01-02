@@ -43,7 +43,7 @@ static func fresh() -> Dictionary:
 		v = 1, cash = 1500, name = "Você", names = Data.RIVALS.map(func(r): return r.name), first = true,
 		cars = {faisca = {parts = {}, tyre = "rua", tyres = ["rua"], look = CarView.default_look(), own = {}}}, cur = "faisca",
 		v16 = true, tracks = [0, 1], res = {}, cups = {}, run = {}, goals = [], trophies = 0,
-		stats = {races = 0, wins = 0, podiums = 0, coins = 0, overtakes = 0, hits = 0, minis = 0, cups = 0, km = 0.0, time = 0.0, cash = 0, top = 0},
+		stats = {races = 0, wins = 0, podiums = 0, coins = 0, overtakes = 0, hits = 0, minis = 0, cups = 0, tracks = 2, worlds = 0, km = 0.0, time = 0.0, cash = 0, top = 0},
 		set = defaults(),
 	}
 static func defaults() -> Dictionary:
@@ -131,7 +131,13 @@ func tyre_for(track: int, sk: Dictionary) -> String:
 		var v := Data.grip(id, su, rn)
 		if v > g + .001: g = v; best = id
 	return best
-func has_track(i: int) -> bool: return i in d.tracks
+func has_track(i: int) -> bool: return i in d.tracks if i < Data.BASE else champion(Data.cup_of(i))
+## Pistas especiais: só o título (1º lugar) da copa abre as duas dela. Vale para os dois modos e para títulos já conquistados.
+func champion(c: int) -> bool: return int(d.cups.get(str(c), 99)) == 1
+func open_count() -> int:
+	var n: int = d.tracks.size()
+	for c in Data.CUPS.size(): if champion(c): n += 2
+	return n
 func res(i: int) -> Dictionary: return d.res.get(str(i), {})
 
 ## Da 1.5.0 para a 1.6.0: a ordem das pistas mudou. Recordes e títulos vão junto pelo nome; só fica aberto o que foi conquistado com pódio.
@@ -145,12 +151,14 @@ func _to_16() -> void:
 	for i in seq: open_by(i, int(r[str(i)].get("place", 99)))
 	_dirty = true
 ## O que falta para abrir a pista.
-func need(i: int) -> String: return UI.L("Termine a %s entre os três primeiros, no jogo rápido") % UI.L(Data.track(i - 1).name)
+func need(i: int) -> String:
+	if i >= Data.BASE: return UI.L("Seja campeão da %s (1º lugar) para abrir") % UI.L(Data.CUPS[Data.cup_of(i)][0])
+	return UI.L("Termine a %s entre os três primeiros, no jogo rápido") % UI.L(Data.track(i - 1).name)
 ## Pódio no jogo rápido abre a pista seguinte (o torneio não chama isto desde a 1.8.1). Devolve as que abriram.
 func open_by(track: int, place: int) -> Array:
 	var out := []
-	if place <= 3:
-		for i in [track, track + 1]: if i < Data.TRACKS.size() and not has_track(i): d.tracks.append(i); out.append(i)
+	if place <= 3 and track < Data.BASE:
+		for i in [track, track + 1]: if i < Data.BASE and not has_track(i): d.tracks.append(i); out.append(i)
 	return out
 func cup_open(c: int) -> bool: return c == 0 or int(d.cups.get(str(c - 1), 99)) <= 3 or d.cups.has(str(c))
 ## Clima sorteado para a próxima corrida: muda a cada corrida disputada e aparece antes da largada.
@@ -159,7 +167,7 @@ func cup_sky(c: int, k: int) -> Dictionary:
 	var run: Dictionary = d.run; var on: bool = run.has("cup") and int(run.cup) == c
 	return Data.sky(Data.cup_track(c, k), 0 if int(d.stats.races) == 0 and c == 0 and k == 0 else 1000 * (c + 1) + k * 31 + (int(run.get("seed", 0)) if on else 0))
 func check_goals() -> Array:
-	var out := []; d.stats.cars = d.cars.size(); d.stats.tracks = d.tracks.size()
+	var out := []; d.stats.cars = d.cars.size(); d.stats.tracks = open_count(); d.stats.worlds = open_count() - d.tracks.size()
 	for g in Data.GOALS:
 		if not g.id in d.goals and int(d.stats.get(g.k, 0)) >= g.n: d.goals.append(g.id); earn(g.r); out.append(g)
 	return out

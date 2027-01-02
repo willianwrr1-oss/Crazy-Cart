@@ -41,6 +41,11 @@ def box(size, loc=(0, 0, 0), rot=(0, 0, 0), bev=0.0, seg=2, taper=1.0, **k):
         v.co = Vector((v.co.x * size[0] * t, v.co.y * size[1] * t, v.co.z * size[2]))
     if bev: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=seg, profile=.6, affect='EDGES')
     return P(bm, **k).tr(loc, rot)
+def pane(size, loc=(0, 0, 0), **k):
+    """só a face da frente (-y) de uma caixa: janelas e letreiros de prédio"""
+    bm = _new(); bmesh.ops.create_cube(bm, size=1); bm.normal_update(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y > -.9], context='FACES')
+    for v in bm.verts: v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+    return P(bm, **k).tr(loc)
 def cyl(r1, h, loc=(0, 0, 0), rot=(0, 0, 0), r2=None, n=16, bev=0.0, seg=2, caps=True, **k):
     bm = _new(); r2 = r1 if r2 is None else r2
     bmesh.ops.create_cone(bm, cap_ends=caps, segments=n, radius1=r1, radius2=max(r2, 1e-4), depth=h)

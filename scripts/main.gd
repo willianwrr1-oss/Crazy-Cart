@@ -148,7 +148,7 @@ func settle(r: Dictionary) -> Dictionary:
 			for i in rank.size(): if rank[i].id == 9: pl = i + 1
 			var k := str(int(c.cup)); var first := int(Store.d.cups.get(k, 99)) > 1 and pl == 1; Store.d.cups[k] = mini(int(Store.d.cups.get(k, 99)), pl); o.cup_place = pl
 			o.cup_prize = int([14000, 8500, 5500, 3200, 2400, 1600, 1200, 1000, 800, 600][pl - 1] * Data.CUPS[int(c.cup)][1] / 100.0) * 100; Store.earn(o.cup_prize)
-			if first: st.cups += 1
+			if first: st.cups += 1; o.worlds = Data.prizes(int(c.cup))
 			o.final = rank; Store.d.run = {}
 	o.goals = Store.check_goals(); Store.touch(); Store.save(); return o
 func standings() -> Array:

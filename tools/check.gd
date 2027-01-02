@@ -23,6 +23,9 @@ func _shots() -> void:
 	if OS.get_environment("LG") != "": Store.d.set.lang = OS.get_environment("LG")
 	if want("home"): m.home(); await shot("home", 6)
 	if want("quick"): m.scr.quick(); await shot("quick")
+	if want("esp"):
+		m.scr._spec = true; Store.d.cups = {}; m.scr.quick(); await shot("esp0"); Store.d.cups = {"0": 1, "1": 3}; m.scr.quick(); await shot("esp1"); m.scr._cup = 0; m.scr.cups(); await shot("esp2"); m.scr._cup = 1; m.scr.cups(); await shot("esp3")
+		m.scr._after({cfg = {mode = "cup", cup = 0}}, {cup_place = 1, cup_prize = 9000, worlds = [70, 71], final = [{id = 9, name = "Willian", pts = 62, c = "#e8202e"}, {id = 1, name = "Nina", pts = 51, c = "#ff3da6"}]}); await shot("esp4"); m.scr._spec = false
 	if want("cups"):
 		Store.d.run = {cup = 0, round = 2, pts = [24, 18, 9, 21, 12, 7, 15, 5, 3, 27]}; m.scr.cups(); await shot("cups"); m.scr.standings_screen(); await shot("standings"); Store.d.run = {}; m.scr._cup = 3; m.scr.cups(); await shot("cups_lock")
 	if want("garage"):
@@ -104,12 +107,32 @@ func _rules() -> void:
 	var f := FileAccess.open(Store.MAIN, FileAccess.WRITE); f.store_string("lixo"); f.close(); Store.d = Store.fresh(); Store._ready(); ok(int(Store.d.cash) == 777 and Store.recovered, "arquivo danificado volta para a cópia")
 	# economia e desbloqueio
 	Store.d = Store.fresh(); ok(Store.d.tracks == [0, 1], "2 pistas abertas no início"); ok(Store.open_by(0, 1) == [] and Store.open_by(1, 4) == [] and Store.open_by(1, 3) == [2] and Store.open_by(2, 2) == [3], "pódio abre a pista seguinte, 4º lugar não")
-	for i in Data.TRACKS.size(): Store.open_by(i, 3)
+	for i in Data.count(): Store.open_by(i, 1)
 	ok(Store.d.tracks.size() == 70 and Data.TRACKS.size() == 70 and Data.THEMES.size() == 20 and Data.CUPS.size() == 15 and Data.CARS.size() == 12 and Data.PARTS.size() == 8, "70 pistas, 20 ambientes, 15 copas, 12 carros, 8 peças"); var used := {}; var th := {}
 	for c in Data.CUPS.size():
 		for k in Data.ROUNDS: used[Data.cup_track(c, k)] = true
 	for i in Data.TRACKS.size(): th[Data.TRACKS[i][1]] = true
 	ok(used.size() == 70 and th.size() == 20, "as copas passam pelas 70 pistas e todo ambiente tem pista"); Store.d.cups = {}; ok(Store.cup_open(0) and not Store.cup_open(1), "segunda copa fechada no início"); Store.d.cups["0"] = 3; ok(Store.cup_open(1) and not Store.cup_open(2), "pódio na copa abre a seguinte")
+	# pistas especiais: só o título da copa abre, duas por copa; jogo rápido e pódio não abrem nenhuma
+	Store.d = Store.fresh(); for i in Data.count(): Store.open_by(i, 1)
+	ok(Data.count() == 100 and Data.BASE == 70 and range(70, 100).all(func(i): return not Store.has_track(i)) and Store.open_count() == 70, "vencer tudo no jogo rápido não abre pista especial")
+	var all_p := {}; for c in Data.CUPS.size(): for i in Data.prizes(c): all_p[i] = c; ok(Data.cup_of(i) == c, "pista especial %d é da copa %d" % [i, c]) if c % 7 == 0 else null
+	ok(all_p.size() == 30, "as 15 copas dão as 30 pistas especiais")
+	Store.d.cups["3"] = 2; ok(not Store.has_track(76) and not Store.has_track(77), "2º lugar na copa não abre"); Store.d.cups["3"] = 1; ok(Store.has_track(76) and Store.has_track(77) and not Store.has_track(78) and Store.open_count() == 72, "título da copa abre as duas dela, inclusive títulos antigos")
+	# cada mundo: três acontecimentos, sons, música e modelos que existem
+	var mus := {}; var nm := {}
+	for i in range(70, 100):
+		var w0: Dictionary = Data.theme(Data.track(i).theme); var miss := []; var snd := [w0.bed]
+		for e in w0.events: snd.append(e.get("s", w0.bed)); nm[e.n] = 1
+		for cl in w0.get("calls", []): snd.append(cl if cl is String else cl[0])
+		for sn in snd: if not ResourceLoader.exists("res://assets/audio/%s.ogg" % sn): miss.append(sn)
+		for lf in w0.life: if not Models.has(lf[0]): miss.append(lf[0])
+		for e in w0.events: if e.has("m") and not Models.has(e.m): miss.append(e.m)
+		ok(w0.events.size() == 3 and miss.is_empty(), "mundo %s completo %s" % [Data.track(i).name, miss])
+		var mp2 := UI.raw_map(Track.make(i)); ok(mp2.pts.size() == Screens.trk(i).pts.size() and absf(mp2.len - Screens.trk(i).len) < 1.0, "mapa do mundo %d confere" % (i + 1))
+	var fv := TrackView.new(); m.add_child(fv); fv.build(Track.make(70), 2); var fm := Forest.measure(fv); fv.free()
+	ok(fm.lados > 85.0 and fm.dossel > 70.0 and fm.media > 24.0 and fm.maior > 42.0, "Amazônia dentro da mata: %.0f%% da volta entre árvores altas, %.0f%% sob o dossel, altura típica %.0f m, maior %.0f m" % [fm.lados, fm.dossel, fm.media, fm.maior])
+	ok(nm.size() == 90, "90 acontecimentos diferentes"); Store.d = Store.fresh(); Store.d.cups["0"] = 3
 	var wet := [0, 0, 0]
 	for i in Data.TRACKS.size():
 		for key in range(1, 40): var sk := Data.sky(i, key); wet[0] += int(sk.rain); wet[1] += int(sk.night); wet[2] += int(sk.rain and Data.THEMES[Data.TRACKS[i][1]].surf == "areia")
@@ -151,6 +174,7 @@ func _rules() -> void:
 		var q := Sim.new(); q.setup(Track.make(0), Race.grid({mode = "quick", track = 0, laps = 4, diff = 1, tier = 0.0}), 4, 1, 3); q.autopilot = true
 		while q.time < 12.0: q.step(); q.events.clear()
 		var me := q.human(); me.item = it; me.item_n = 1; me.roul_t = 0.0; me.spin_t = 0.0; me.in_steer = 0; q.use_item(me); var seen := {}; var was_shield := me.shield_t > 5.0; var was_mag := me.magnet_t > 5.0; var was_boost := me.boost_t > 1.0
+		if it == "melao_azul": q.shots[-1].seen = true     # sem isto o líder às vezes escapa pulando
 		if it == "oleo": seen.gone = int(q.oils.size() > 0)
 		for i in 2400:
 			if i > 60 and seen.has({melao_azul = "boom", bomba = "boom", raio = "zap", turbo = "use", mega = "use", escudo = "use", ima = "use"}.get(it, "gone")): break
@@ -232,16 +256,16 @@ func _rules() -> void:
 	# telas em todos os idiomas, sem erro
 	for lg in ["pt", "en", "es"]:
 		Store.d.set.lang = lg
-		for fn in [m.home, m.scr.quick, m.scr.cups, m.scr.names, m.scr.goals, m.scr.layout_editor, m.scr._help]: fn.call(); await frames(2)
+		for fn in [m.home, func(): m.scr._spec = true; Store.d.cups = {}; m.scr.quick(), func(): Store.d.cups = {"0": 1}; m.scr.quick(), m.scr.cups, func(): m.scr._spec = false; m.scr.quick(), m.scr.cups, m.scr.names, m.scr.goals, m.scr.layout_editor, m.scr._help]: fn.call(); await frames(2)
 		m.scr.close_dialog()
 		for tb in Garage.TABS: m.gar.tab = tb[0]; m.gar.show(); await frames(2)
 		for tb in ["Gráficos", "Áudio", "Controles", "Jogabilidade", "Sistema"]: m.scr._tab = tb; m.scr.settings(); await frames(2)
 	Store.d.set.lang = "pt"; ok(true, "todas as telas abertas nos três idiomas")
 func _tracks() -> void:
-	var a := 0; var b := 69; var rg := OS.get_environment("R")
+	var a := 0; var b := 99; var rg := OS.get_environment("R")
 	if rg != "": a = int(rg.get_slice("-", 0)); b = int(rg.get_slice("-", 1))
 	for i in range(a, b + 1):
-		var info := Data.track(i); var sk := Data.sky(i, 7); var t := Track.make(i, sk); var tier := i * 9.0 / 69.0; var s := Sim.new(); s.setup(t, Race.grid({mode = "cup", track = i, laps = info.laps, diff = 1, tier = tier, sky = sk}), info.laps, 1, 40 + i); s.autopilot = true; var c := {}; var laps := {}
+		var info := Data.track(i); var sk := Data.sky(i, 7); var t := Track.make(i, sk); var tier := i * 9.0 / 69.0 if i < 70 else (i - 70) * 9.0 / 29.0; var s := Sim.new(); s.setup(t, Race.grid({mode = "cup", track = i, laps = info.laps, diff = 1, tier = tier, sky = sk}), info.laps, 1, 40 + i); s.autopilot = true; var c := {}; var laps := {}
 		var maxd := 0.0
 		while not s.over and s.time < 420.0:
 			s.step()

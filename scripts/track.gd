@@ -66,6 +66,7 @@ func under_bridge(i: int, more := 0) -> bool: return not bridge.is_empty() and a
 ## Ajusta céu, luz e piso para noite, chuva ou neve caindo.
 func _weather() -> void:
 	var th: Dictionary = theme.duplicate(true); var dark: bool = float(th.get("stars", 0.0)) > 0.0; var mix := func(a, b: String, k: float) -> String: return "#" + Color(str(a)).lerp(Color(b), k).to_html(false)
+	if int(info.id) >= Data.BASE: theme = th; return
 	if sky.get("night", false) and not dark:
 		th.sky = [mix.call(th.sky[0], "#050b28", .93), mix.call(th.sky[1], "#22306c", .82)]; th.sun = "#a9bcff"; th.sune = .62; th.sunrot = [-52, th.sunrot[1]]; th.amb = .8; th.fog = mix.call(th.fog, "#141d4a", .84); th.clouds = float(th.clouds) * .5; th.stars = 1.0; th.glow = true
 		th.near = th.near + ["lamp", "lamp"]; dark = true
@@ -77,8 +78,8 @@ func _weather() -> void:
 	th.surf = Data.surf(int(info.id), sky); theme = th
 
 func _gen(id: int) -> void:
-	info = Data.track(id); theme = Data.THEMES[info.theme]; shape = Data.SHAPES[info.shape]; _weather()
-	var first: int = Data.TRIES[id] if id < Data.TRIES.size() else 0
+	info = Data.track(id); theme = Data.theme(info.theme); shape = Data.SHAPES[info.shape]; _weather()
+	var first: int = Data.tries(id)
 	for k in range(first, 900):
 		attempts = k; cuts = []; bridge = {}
 		if not _outline(info.seed + k * 1009, 1.0 - minf(.7, k * .008)): continue

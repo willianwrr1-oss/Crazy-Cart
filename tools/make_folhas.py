@@ -1,0 +1,53 @@
+"""Atlas de folhagem da Floresta Amazônica (4 células) -> assets/folhas.bin (PNG com outro nome, lido direto pelo jogo).
+0 ramo de folhas largas | 1 ramo de folhas miúdas | 2 folha de palmeira | 3 folhas grandes do chão da mata"""
+import math, random, io, os
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+K = 512; SS = 3; N = K * SS
+def mix(a, b, t): return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+def leaf(d, x, y, a, L, W, c, vein=True, tip=1.0):
+    """folha com nervura, metade clara e metade escura"""
+    ca, sa = math.cos(a), math.sin(a); n = 14; up, lo = [], []
+    for i in range(n + 1):
+        t = i / n; w = W * math.sin(math.pi * t ** .78) ** .9 * (1 - .25 * t * tip); bend = math.sin(t * 2.2) * L * .05
+        up.append((x + ca * L * t - sa * (w + bend), y + sa * L * t + ca * (w + bend))); lo.append((x + ca * L * t - sa * (-w + bend), y + sa * L * t + ca * (-w + bend)))
+    mid = [((u[0] + l[0]) / 2, (u[1] + l[1]) / 2) for u, l in zip(up, lo)]
+    d.polygon(up + mid[::-1], fill=mix(c, (210, 225, 130), .16) + (255,)); d.polygon(lo + mid[::-1], fill=mix(c, (10, 24, 8), .2) + (255,))
+    if vein:
+        d.line(mid, fill=mix(c, (200, 215, 140), .38) + (255,), width=max(1, int(W * .1)))
+        for i in range(3, n - 2, 2):
+            for s in (up, lo): d.line([mid[i], ((mid[i][0] + s[i + 1][0] * 2) / 3, (mid[i][1] + s[i + 1][1] * 2) / 3)], fill=mix(c, (190, 205, 130), .22) + (255,), width=max(1, int(W * .04)))
+def cell(f, seed):
+    im = Image.new('RGBA', (N, N), (0, 0, 0, 0)); f(ImageDraw.Draw(im), random.Random(seed)); im = im.resize((K, K), Image.LANCZOS); a = np.asarray(im).astype(float)
+    # cor sangrada para fora do recorte: sem borda preta nos mipmaps
+    al = a[..., 3]; out = a[..., :3].copy(); todo = al < 6; pm = Image.fromarray(np.dstack([a[..., :3] * al[..., None] / 255, al]).astype('uint8'), 'RGBA')
+    for r in (3, 9, 27, 81):
+        b = np.stack([np.asarray(ch.filter(ImageFilter.BoxBlur(r))).astype(float) for ch in pm.split()], -1); ok = todo & (b[..., 3] > 12); out[ok] = np.clip(b[..., :3][ok] * 255 / b[..., 3][ok][:, None], 0, 255); todo &= ~ok
+    out[todo] = (52, 84, 34); return np.dstack([out, al]).astype('uint8')
+def tuft(nt, L, W, n, c1, c2, gap):
+    def f(d, r):
+        tw = []
+        for k in range(nt):
+            a = 6.283 * k / nt + r.uniform(-.25, .25); R = N * r.uniform(.30, .40); tw.append((r.random(), a, R))
+        for layer in range(3):
+            for q, a, R in tw:
+                a2 = a + layer * .33; R2 = R * (1.0, .8, .5)[layer]; c0 = mix(c1, c2, (.0, .4, .8)[layer]); px = lambda t: (N / 2 + math.cos(a2 + .25 * t) * R2 * t, N / 2 + math.sin(a2 + .25 * t) * R2 * t)
+                d.line([px(t / 10) for t in range(11)], fill=(74, 58, 34, 255), width=int(N * .006))
+                for i in range(n):
+                    t = .12 + .88 * i / (n - 1); x, y = px(t); s = 1 if i % 2 else -1; aa = a2 + .25 + s * r.uniform(.5, 1.1) * (1 - t * .5)
+                    if r.random() < gap: continue
+                    leaf(d, x, y, aa, L * N * r.uniform(.75, 1.15), W * N * r.uniform(.8, 1.1), mix(mix(c0, c2, r.uniform(-.2, .35)), (150, 120, 40), .5 if r.random() < .025 else 0))
+    return f
+def palm(d, r):
+    st = [(N * (.5 + .05 * math.sin(t * 2.4)), N * (.985 - .8 * t)) for t in np.linspace(0, 1, 40)]
+    for s in (-1, 1):
+        for i in range(2, 39):
+            t = i / 39; L = N * .44 * math.sin(math.pi * (t * .86 + .12)) ** .7; a = -math.pi / 2 + s * (1.25 - t * .65 + r.uniform(-.06, .06)); leaf(d, *st[i], a, L, N * .0125, mix((44, 78, 28), (104, 142, 52), r.uniform(.1, .8)), vein=False)
+    d.line(st, fill=(122, 138, 66, 255), width=int(N * .011))
+def ground(d, r):
+    for k, (a, L) in enumerate([(-2.75, .44), (-.4, .44), (-2.35, .54), (-.8, .54), (-2.0, .66), (-1.15, .68), (-1.75, .74), (-1.38, .78), (-1.57, .6)]):
+        x, y = N * .5, N * .985; x2, y2 = x + math.cos(a) * N * L * .42, y + math.sin(a) * N * L * .42; d.line([(x, y), (x2, y2)], fill=(88, 112, 52, 255), width=int(N * .01)); leaf(d, x2, y2, a + r.uniform(-.1, .1), N * L * .66, N * .085, mix((34, 72, 28), (98, 142, 54), r.uniform(.1, .85)))
+c = [cell(tuft(13, .1, .023, 14, (26, 48, 18), (96, 130, 48), .04), 3), cell(tuft(17, .058, .0125, 24, (30, 54, 22), (112, 142, 60), .05), 8), cell(palm, 5), cell(ground, 6)]
+im = Image.fromarray(np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]), 'RGBA'); b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
+open(os.path.join(os.path.dirname(__file__), '../assets/folhas.bin'), 'wb').write(b.getvalue()); print(len(b.getvalue()) // 1024, 'KB')
+bg = Image.new('RGBA', im.size, (150, 180, 200, 255)); bg.alpha_composite(im); bg.convert('RGB').save('/tmp/re/folhas.png')

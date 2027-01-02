@@ -6,5 +6,6 @@ func _init() -> void:
 		var l := []
 		for p in a: l.append(roundi(p.x)); l.append(roundi(p.y))
 		return l
-	for i in Data.TRACKS.size(): var r := UI.raw_map(Track.make(i)); o.append({p = fl.call(r.pts), c = r.cuts.map(func(q): return fl.call(q)), l = snappedf(r.len, .1)})
-	var f := FileAccess.open("res://assets/mapas.json", FileAccess.WRITE); f.store_string(JSON.stringify(o)); f.close(); print("mapas: ", o.size()); quit()
+	var tr := []
+	for i in Data.count(): var tk := Track.make(i); tr.append(tk.attempts); var r := UI.raw_map(tk); o.append({p = fl.call(r.pts), c = r.cuts.map(func(q): return fl.call(q)), l = snappedf(r.len, .1)})
+	var f := FileAccess.open("res://assets/mapas.json", FileAccess.WRITE); f.store_string(JSON.stringify(o)); f.close(); print("mapas: ", o.size(), " tentativas: ", tr.slice(70)); quit()

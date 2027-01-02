@@ -149,7 +149,9 @@ func _process(dt: float) -> void:
 	if n == 8: acc = 0.0
 	var f := acc / Sim.DT
 	for q in nodes: q.update(f, dt, sim, cam.global_position)
-	view.update_view(sim, time, dt, cam.global_position); _entities(); _camera(f, dt); _loops(); _skid(dt)
+	view.update_view(sim, time, dt, cam.global_position); _entities()
+	if view.life: view.life.update(maxf(sim.time, 0.0) + 4.0 if not demo else time, dt, cam.global_position, me); if view.life.shake > shake: shake = view.life.shake
+	_camera(f, dt); _loops(); _skid(dt)
 	save_t += dt; if save_t > 2.5: save_t = 0.0; save_now()
 	if me.done and end_t < 0.0: end_t = 0.0; Store.clear_race()
 	if end_t >= 0.0:

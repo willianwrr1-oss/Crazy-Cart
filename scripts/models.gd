@@ -8,7 +8,7 @@ static var _mat := {}
 
 # Programas da placa de vídeo que nunca são descartados. Sem isto, sair da corrida apagava os materiais e a corrida
 # seguinte compilava tudo de novo, num momento em que o aparelho já está carregado (queda no Mali-G68, 01/01/2027).
-static var _shaders := ["bubble", "flat", "ground", "menu_bg", "paint", "road", "sky", "speed", "stage_floor", "stage_sky", "vc", "wall", "water"].map(func(n): return load("res://shaders/%s.gdshader" % n))
+static var _shaders := ["bubble", "flat", "ground", "menu_bg", "paint", "road", "sky", "speed", "stage_floor", "stage_sky", "vc", "wall", "water", "life", "life_a", "queda", "aurora", "folhas", "casca"].map(func(n): return load("res://shaders/%s.gdshader" % n))
 static var _kept := {}
 static var _flags: Array = []
 static func keep(top: Node) -> void:
@@ -38,7 +38,7 @@ static func load_all() -> void:
 static func info(key: String) -> Dictionary:
 	load_all(); return _head.extra.cars[key]
 static func has(name: String) -> bool:
-	load_all(); return _head.models.has(name)
+	load_all(); return _head.models.has(name) or name.begins_with("f_")
 
 ## Vetores prontos a partir dos bytes (cabeçalho do Variant: tipo e quantidade).
 static func _arr(type: int, n: int, off: int, size: int) -> Variant:
@@ -48,6 +48,7 @@ static func _arr(type: int, n: int, off: int, size: int) -> Variant:
 
 ## Malha com um material por superfície; materiais "vc" já saem aplicados.
 static func mesh(name: String) -> ArrayMesh:
+	if name.begins_with("f_"): return Forest.mesh(name)
 	if _mesh.has(name): return _mesh[name]
 	load_all()
 	var am := ArrayMesh.new()
@@ -67,6 +68,12 @@ static func mesh(name: String) -> ArrayMesh:
 static func surf(name: String) -> Array:
 	load_all(); return _head.models[name].map(func(s): return s[0])
 
+## Material de criatura: um por combinação de movimento, com o mesmo shader.
+static func alive(mv: Array, alpha := false) -> ShaderMaterial:
+	var k := "vivo%s%s" % [mv, alpha]
+	if not _mat.has(k):
+		var m := ShaderMaterial.new(); m.shader = load("res://shaders/life_a.gdshader" if alpha else "res://shaders/life.gdshader"); m.set_shader_parameter("mode", int(mv[0])); m.set_shader_parameter("amp", mv[1]); m.set_shader_parameter("speed", mv[2]); m.set_shader_parameter("hip", mv[3]); _mat[k] = m
+	return _mat[k]
 static func material(key: String) -> Material:
 	if _mat.has(key): return _mat[key]
 	var m: Material
@@ -75,6 +82,9 @@ static func material(key: String) -> Material:
 		if key == "vc_sway": m.set_shader_parameter("sway", 0.022)
 	elif key == "oil":
 		m = StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.roughness = .28; m.metallic_specular = .35
+	elif key == "queda": m = ShaderMaterial.new(); m.shader = load("res://shaders/queda.gdshader"); m.set_shader_parameter("noise", TrackView.noise_tex())
+	elif key == "aurora": m = ShaderMaterial.new(); m.shader = load("res://shaders/aurora.gdshader")
+	elif key == "feixe": m = ShaderMaterial.new(); m.shader = load("res://shaders/aurora.gdshader"); m.set_shader_parameter("k", 0.0); m.set_shader_parameter("h", 46.0); m.set_shader_parameter("c1", Color("#8fe8ff")); m.set_shader_parameter("c2", Color("#d8fbff"))
 	elif key == "paint":
 		m = ShaderMaterial.new(); m.shader = load("res://shaders/paint.gdshader")
 	else:
